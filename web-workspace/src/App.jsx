@@ -23,6 +23,7 @@ import SLA from './pages/workspace/SLA.jsx'
 import Audit from './pages/workspace/Audit.jsx'
 import KnowledgeManager from './pages/workspace/KnowledgeManager.jsx'
 import ComplaintOfficer from './pages/workspace/ComplaintOfficer.jsx'
+import EmailChannelView from './pages/workspace/EmailChannelView.jsx'
 
 const PAGE_COMPONENTS = {
   login: UniversalLogin,
@@ -42,6 +43,7 @@ const PAGE_COMPONENTS = {
   audit: Audit,
   knowledge: KnowledgeManager,
   complaints: ComplaintOfficer,
+  email: EmailChannelView,
 }
 
 export default function App() {

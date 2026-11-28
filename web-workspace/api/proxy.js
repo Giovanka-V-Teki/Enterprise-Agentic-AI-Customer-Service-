@@ -1,5 +1,7 @@
 const passthroughHeaders = [
   'content-type',
+  'authorization',
+  'x-email-adapter-key',
   'x-role',
   'x-actor-type',
   'x-actor-id',
@@ -37,7 +39,7 @@ export default async function handler(req, res) {
     return
   }
   const allowedPath = ['/healthz', '/readyz'].includes(apiPath)
-    || ['/v1', '/internal'].some((prefix) => apiPath === prefix || apiPath.startsWith(`${prefix}/`))
+    || ['/api/v1', '/v1', '/internal'].some((prefix) => apiPath === prefix || apiPath.startsWith(`${prefix}/`))
   if (!allowedPath) {
     res.status(404).json({ error_code: 'API_PATH_NOT_ALLOWED', message: 'Rute API tidak diizinkan.' })
     return

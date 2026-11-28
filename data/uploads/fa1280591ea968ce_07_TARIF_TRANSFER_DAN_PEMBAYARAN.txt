@@ -1,0 +1,28 @@
+JUDUL: Tarif Transfer Dana, Pembayaran Tagihan, dan Top-Up — Nusantara Prima Bank (NPB)
+JENIS DOKUMEN: Knowledge Base Resmi Biaya Layanan Transaksi (Tier 1)
+
+1. Biaya Transfer Sesama Rekening NPB
+- Transfer sesama rekening NPB melalui NPB Mobile, Internet Banking, maupun ATM NPB: Gratis (Rp0) per transaksi.
+- Transfer melalui teller kantor cabang NPB: Rp5.000 per transaksi.
+
+2. Biaya Transfer Antarbank Dalam Negeri
+- Metode BI-FAST (maksimal Rp250.000.000 per transaksi, proses realtime 24/7): Rp2.500 per transaksi.
+- Metode Transfer Online Realtime (maksimal Rp50.000.000 per transaksi, proses realtime 24/7): Rp6.500 per transaksi.
+- Metode SKNBI / LLG (untuk nominal di atas Rp50.000.000 hingga Rp1.000.000.000, diproses sesuai jam kliring hari kerja): Rp2.900 per transaksi.
+- Metode RTGS (untuk transaksi bernilai besar mulai dari Rp100.000.001 ke atas, diproses pada jam operasional kliring Bank Indonesia): Rp30.000 per transaksi.
+
+3. Biaya Pembayaran Tagihan dan Pembelian Digital
+- Pembayaran tagihan listrik PLN Pascabayar dan pembelian token PLN Prabayar: Rp2.500 per transaksi.
+- Pembayaran tagihan air PDAM: Rp2.500 per transaksi.
+- Pembayaran iuran BPJS Kesehatan: Rp2.500 per transaksi.
+- Pembayaran tagihan telepon pascabayar dan internet/TV kabel: Rp2.500 per transaksi.
+- Pembayaran transaksi menggunakan QRIS di merchant (QRIS Consumer Presented Mode / Merchant Presented Mode): Gratis (Rp0) bagi nasabah.
+
+4. Biaya Top-Up Uang Elektronik (E-Wallet)
+- Top-up saldo ke dompet digital (GoPay, OVO, DANA, ShopeePay, dan LinkAja) melalui NPB Mobile: Rp1.000 per transaksi.
+- Top-up kartu uang elektronik berbasis chip (e-Money, Flazz, Brizzi, TapCash) melalui fitur NFC di NPB Mobile: Rp1.500 per transaksi.
+
+5. Biaya Layanan Administrasi Tambahan
+- Permintaan pengiriman rekening koran (e-Statement) bulanan ke alamat email terdaftar melalui asisten AI atau NPB Mobile: Gratis (Rp0).
+- Pencetakan mutasi rekening fisik di kantor cabang NPB: Rp2.500 per lembar.
+- Notifikasi transaksi melalui SMS: Rp750 per SMS (notifikasi push di aplikasi NPB Mobile dan email gratis Rp0).

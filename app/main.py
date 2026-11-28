@@ -30,6 +30,8 @@ from .core import audit as audit_svc
 from .core.db import Base, engine, SessionLocal, safe_database_identity
 from .modules import models as _models  # noqa: F401 — registrasi tabel
 from .modules import models_a as _models_a  # noqa: F401 — tabel Kelompok A
+from .modules.email_channel import models as _email_models  # noqa: F401 — canonical email tables
+from .modules.email_channel.router import router as email_router
 from .modules.routes_a import register as register_a
 
 app = FastAPI(title="EAICS-B", version="0.3.0",
@@ -43,12 +45,13 @@ if cors_origins:
         allow_origins=cors_origins,
         allow_credentials=False,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-        allow_headers=["Authorization", "Content-Type", "X-Correlation-Id", "Idempotency-Key"],
+        allow_headers=["Authorization", "Content-Type", "X-Correlation-Id", "Idempotency-Key", "X-Email-Adapter-Key"],
     )
 
 # TRD §14.2: create_all untuk skeleton; Alembic single-head untuk migrasi benaran (lihat alembic/)
 Base.metadata.create_all(bind=engine)
 register_a(app)
+app.include_router(email_router)
 
 def _runtime_llm_sdk_version() -> str:
     try:

@@ -19,6 +19,7 @@ export const ROUTES = {
   '/customer/account': { title: 'Customer Account Profile', audience: 'customer', page: 'customer-account' },
   '/agent/queue': { title: 'Queue & Handoff Management', audience: ['cs_agent', 'supervisor'], page: 'queue' },
   '/agent/conversations': { title: 'Customer Conversations Workbench', audience: ['cs_agent', 'supervisor'], page: 'conv' },
+  '/agent/email': { title: 'Email Channel Inbox', audience: ['cs_agent', 'supervisor'], page: 'email' },
   '/agent/cases': { title: 'Tickets & Case Management', audience: ['cs_agent', 'supervisor'], page: 'cases' },
   '/supervisor': { title: 'Supervisor Operations Dashboard', audience: 'supervisor', page: 'dash' },
   '/supervisor/queue': { title: 'Queue & Escalation Monitor', audience: 'supervisor', page: 'queue' },

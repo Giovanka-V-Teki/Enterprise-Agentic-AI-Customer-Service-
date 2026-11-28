@@ -1,0 +1,44 @@
+JUDUL: Jenis Kartu Debit ATM dan Limit Transaksi Harian — Nusantara Prima Bank (NPB)
+JENIS DOKUMEN: Knowledge Base Resmi Kartu Debit & Limit Harian (Tier 1)
+
+1. Jenis Kartu Debit NPB dan Biaya Kartu
+Nusantara Prima Bank (NPB) menyediakan tiga tingkatan kartu debit ATM dengan jaringan GPN dan Mastercard:
+- Kartu Debit NPB Silver:
+  a) Biaya penerbitan kartu baru: Gratis (Rp0).
+  b) Biaya administrasi kartu bulanan: Rp3.000 per bulan.
+  c) Biaya penggantian kartu rusak atau hilang: Rp20.000 per kartu.
+- Kartu Debit NPB Gold:
+  a) Biaya penerbitan kartu baru: Gratis (Rp0).
+  b) Biaya administrasi kartu bulanan: Rp5.000 per bulan.
+  c) Biaya penggantian kartu rusak atau hilang: Rp25.000 per kartu.
+- Kartu Debit NPB Platinum:
+  a) Biaya penerbitan kartu baru: Gratis (Rp0).
+  b) Biaya administrasi kartu bulanan: Rp8.500 per bulan.
+  c) Biaya penggantian kartu rusak atau hilang: Rp30.000 per kartu.
+
+2. Limit Transaksi Harian Kartu Debit NPB Silver
+- Limit tarik tunai di mesin ATM per hari: Rp7.500.000.
+- Limit transfer sesama rekening NPB per hari: Rp25.000.000.
+- Limit transfer antarbank per hari: Rp10.000.000.
+- Limit pembayaran belanja debit (mesin EDC / online) per hari: Rp25.000.000.
+
+3. Limit Transaksi Harian Kartu Debit NPB Gold
+- Limit tarik tunai di mesin ATM per hari: Rp10.000.000.
+- Limit transfer sesama rekening NPB per hari: Rp50.000.000.
+- Limit transfer antarbank per hari: Rp20.000.000.
+- Limit pembayaran belanja debit (mesin EDC / online) per hari: Rp50.000.000.
+
+4. Limit Transaksi Harian Kartu Debit NPB Platinum
+- Limit tarik tunai di mesin ATM per hari: Rp15.000.000.
+- Limit transfer sesama rekening NPB per hari: Rp100.000.000.
+- Limit transfer antarbank per hari: Rp35.000.000.
+- Limit pembayaran belanja debit (mesin EDC / online) per hari: Rp100.000.000.
+
+5. Limit Transaksi QRIS dan NPB Mobile
+- Batas maksimal nominal per transaksi QRIS mengikuti ketentuan Bank Indonesia sebesar Rp10.000.000 per transaksi.
+- Limit kumulatif transaksi QRIS harian: Rp20.000.000 per hari.
+
+6. Ketentuan Perubahan Limit dan Pengelolaan Kartu
+- Perubahan limit transaksi harian maupun pengajuan penggantian kartu fisik tidak dieksekusi langsung oleh asisten AI.
+- Nasabah yang sudah login dapat mengajukan permohonan perubahan limit (Tier 3) atau penerbitan kartu pengganti (Tier 4) untuk ditinjau dan disetujui oleh petugas berwenang sesuai prosedur keamanan NPB.
+- Jika kartu debit hilang atau dicuri, nasabah dapat segera mengajukan pemblokiran kartu sementara (`TEMP_BLOCK`) melalui asisten AI setelah login dan menyelesaikan verifikasi OTP (Tier 3).

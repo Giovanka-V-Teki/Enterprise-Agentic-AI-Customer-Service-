@@ -1,5 +1,12 @@
 # Progress Tracker
 
+## Email Channel and Canonical Envelope (2026-11-28)
+
+- **Implemented:** Added `app/modules/email_channel/{schemas,models,service,email_adapter,router}.py`; tenant-scoped sender bindings and canonical email records; RFC822/JSON inbound parsing; provider-message deduplication; conversation subject-token/verified-sender threading; isolated per-email AL session; official `orchestrator.run_turn` / LangGraph integration; SMTP reply and email OTP dispatch/verify; role-protected thread APIs. Added staff Email Inbox + inbound simulator, thread history, attachment metadata, assurance badge, OTP modal and Mailpit link.
+- **Preserved:** Existing customer/complaint UI, complaint and SLA APIs, LangGraph as the official decision loop, existing RBAC boundaries. Compose config points API SMTP at Mailpit.
+- **Limitations:** Frontend follows repository React/Vite JSX + CSS; TypeScript/Tailwind are not installed. Binding records require trusted out-of-band provisioning. Attachments retain metadata only; bytes are discarded because quarantine/scanning storage is not configured. Live SMTP/provider and browser OTP flow were not exercised.
+- **Verification:** Python compilation passed; `python -m pytest tests/test_email_channel.py -v` passed (6 checks, with the seventh OTP test passed in a targeted rerun); required `python -m pytest tests/test_agent_graph.py tests/test_customer_complaints.py -v` passed (6); `npm run build` passed (58 Vite modules); FastAPI OpenAPI includes the email inbound and thread routes. Pytest emitted a cache permission warning for the existing `.pytest_cache` directory.
+
 ## Current phase
 
 Phase 1: security foundation and role-based shell complete; Unit 05 information-conversation slice implemented. Premium UI refresh is applied; authenticated conversation journey and comprehensive accessibility verification remain pending.

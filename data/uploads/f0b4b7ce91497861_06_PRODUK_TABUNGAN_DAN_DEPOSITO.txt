@@ -1,0 +1,40 @@
+JUDUL: Produk Tabungan dan Deposito Berjangka — Nusantara Prima Bank (NPB)
+JENIS DOKUMEN: Knowledge Base Resmi Produk Simpanan (Tier 1)
+
+1. Tabungan NPB Reguler (Untuk Kebutuhan Transaksi Harian)
+- Diperuntukkan bagi nasabah perorangan Warga Negara Indonesia (WNI) yang berusia minimal 17 tahun dan memiliki e-KTP.
+- Setoran awal minimum pembukaan rekening: Rp250.000.
+- Saldo minimum mengendap di rekening: Rp50.000.
+- Biaya administrasi bulanan rekening: Rp12.500 per bulan.
+- Biaya penutupan rekening atas permintaan nasabah: Rp25.000.
+- Suku bunga tabungan: 0,50% per tahun untuk saldo di atas Rp1.000.000, sedangkan saldo Rp1.000.000 ke bawah tidak dikenakan bunga (0%).
+
+2. Tabungan NPB Ekspres (Tabungan Digital Tanpa Biaya Admin Bulanan)
+- Tabungan digital yang pembukaannya dilakukan sepenuhnya melalui aplikasi NPB Mobile.
+- Setoran awal minimum pembukaan rekening: Rp50.000.
+- Saldo minimum mengendap di rekening: Rp10.000.
+- Biaya administrasi bulanan rekening: Gratis (Rp0).
+- Biaya penutupan rekening: Rp15.000.
+- Fasilitas kartu debit bersifat opsional; nasabah dapat bertransaksi menggunakan QRIS dan transfer digital melalui NPB Mobile.
+
+3. Tabungan NPB Bisnis (Untuk Pelaku Usaha dan UMKM)
+- Diperuntukkan bagi nasabah perorangan maupun badan usaha yang membutuhkan pencatatan mutasi transaksi usaha secara terpisah.
+- Setoran awal minimum pembukaan rekening: Rp1.000.000.
+- Saldo minimum mengendap di rekening: Rp500.000.
+- Biaya administrasi bulanan rekening: Rp25.000 per bulan (gratis biaya admin jika saldo rata-rata bulanan minimal Rp10.000.000).
+- Dilengkapi fasilitas pengiriman rekening koran (statement) bulanan otomatis ke alamat email terdaftar.
+
+4. Deposito Berjangka NPB
+- Simpanan berjangka dengan pilihan tenor 1 bulan, 3 bulan, 6 bulan, dan 12 bulan dalam mata uang Rupiah (IDR).
+- Nominal penempatan dana minimum: Rp5.000.000.
+- Suku bunga indikatif Deposito Berjangka NPB:
+  a) Tenor 1 bulan: 3,25% per tahun.
+  b) Tenor 3 bulan: 3,50% per tahun.
+  c) Tenor 6 bulan: 3,75% per tahun.
+  d) Tenor 12 bulan: 4,00% per tahun.
+- Pencairan deposito sebelum jatuh tempo dikenakan penalti sebesar 0,50% dari pokok penempatan dan bunga berjalan tidak dibayarkan.
+- Pembukaan maupun pencairan deposito sebelum jatuh tempo diproses melalui aplikasi NPB Mobile atau verifikasi petugas cabang (tidak dieksekusi langsung oleh asisten AI).
+
+5. Syarat Umum Pembukaan Rekening NPB
+- Nasabah perorangan WNI wajib menyiapkan e-KTP asli dan nomor NPWP (jika ada) serta nomor ponsel dan alamat email aktif.
+- Nasabah Warga Negara Asing (WNA) wajib melampirkan Paspor serta KITAS atau KITAP yang masih berlaku dan melakukan pembukaan rekening di kantor cabang NPB.

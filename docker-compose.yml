@@ -35,12 +35,16 @@ services:
     env_file: [.env]
     environment:
       DATABASE_URL: postgresql+psycopg://eaics:eaics@postgres:5432/eaics
+      EMAIL_SMTP_HOST: mailpit
+      EMAIL_SMTP_PORT: 1025
     depends_on:
       postgres:
         condition: service_healthy
       redis:
         condition: service_started
       minio:
+        condition: service_started
+      mailpit:
         condition: service_started
   sim-crm:
     build: .

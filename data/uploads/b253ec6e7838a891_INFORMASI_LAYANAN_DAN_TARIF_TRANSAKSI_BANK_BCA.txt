@@ -1,0 +1,37 @@
+INFORMASI LAYANAN DAN TARIF TRANSAKSI BANK BCA
+
+1. Biaya Transfer Dana
+- Transfer sesama rekening BCA (melalui myBCA, BCA mobile, KlikBCA, dan ATM BCA): Gratis (Rp0).
+- Transfer antarbank menggunakan metode BI-FAST: Rp2.500 per transaksi.
+- Transfer antarbank menggunakan metode Online Realtime: Rp6.500 per transaksi.
+- Transfer antarbank menggunakan metode LLG (SKNBI): Rp2.900 per transaksi.
+- Transfer antarbank menggunakan metode RTGS: Rp30.000 per transaksi.
+
+2. Limit Transfer Harian Berdasarkan Jenis Kartu Paspor BCA
+- Kartu Paspor BCA Blue (Debit Mastercard / GPN):
+  * Limit transfer sesama BCA: Rp50.000.000 per hari.
+  * Limit transfer antarbank: Rp15.000.000 per hari.
+  * Limit tarik tunai ATM: Rp10.000.000 per hari.
+- Kartu Paspor BCA Gold (Debit Mastercard / GPN):
+  * Limit transfer sesama BCA: Rp75.000.000 per hari.
+  * Limit transfer antarbank: Rp20.000.000 per hari.
+  * Limit tarik tunai ATM: Rp10.000.000 per hari.
+- Kartu Paspor BCA Platinum (Debit Mastercard / GPN):
+  * Limit transfer sesama BCA: Rp100.000.000 per hari.
+  * Limit transfer antarbank: Rp25.000.000 per hari.
+  * Limit tarik tunai ATM: Rp10.000.000 per hari.
+
+3. Biaya Administrasi Bulanan Tabungan Tahapan BCA
+- Tahapan BCA dengan Kartu Paspor Blue: Rp15.000 per bulan.
+- Tahapan BCA dengan Kartu Paspor Gold: Rp17.000 per bulan.
+- Tahapan BCA dengan Kartu Paspor Platinum: Rp20.000 per bulan.
+- Tahapan Xpresi BCA: Rp10.000 per bulan.
+
+4. Prosedur Pemblokiran Kartu ATM / Debit Hilang atau Tertelan
+- Nasabah dapat melakukan pemblokiran kartu secara mandiri melalui menu Akun Saya di aplikasi BCA mobile atau myBCA.
+- Nasabah juga dapat menghubungi layanan resmi Halo BCA di nomor 1500888 atau melalui aplikasi haloBCA (bebas pulsa) yang beroperasi 24 jam.
+- Untuk penggantian kartu baru, nasabah dapat mengunjungi kantor cabang BCA terdekat dengan membawa e-KTP asli atau menggunakan mesin CS Digital BCA.
+
+5. Kontak Resmi dan Jam Operasional
+- Layanan Halo BCA 24 Jam: 1500888 (telepon) atau WhatsApp resmi Bank BCA di +62 811-1500-998 (terverifikasi centang hijau).
+- Jam operasional kantor cabang BCA: Senin sampai Jumat, pukul 08.00 – 15.00 waktu setempat (kecuali hari libur nasional).
