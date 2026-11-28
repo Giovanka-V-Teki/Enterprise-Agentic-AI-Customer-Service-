@@ -4,11 +4,13 @@ export const STAFF_ROUTES = Object.freeze({
   cs_agent: [
     ['/agent/queue', 'Queue & Handoff'],
     ['/agent/conversations', 'Customer Conversations'],
+    ['/agent/email', 'Email Inbox'],
     ['/agent/cases', 'Tickets & Cases'],
   ],
   supervisor: [
     ['/supervisor', 'Dashboard Operasional'],
     ['/supervisor/queue', 'Queue & Handoff'],
+    ['/agent/email', 'Email Inbox'],
     ['/supervisor/cases', 'Tickets & Cases'],
     ['/complaints', 'Complaint Adjudication'],
     ['/supervisor/approvals', 'Approval Requests'],

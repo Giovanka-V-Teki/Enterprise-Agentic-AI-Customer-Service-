@@ -1,0 +1,43 @@
+- generic [ref=e3]:
+  - link "Lewati ke konten" [ref=e4] [cursor=pointer]:
+    - /url: "#main-content"
+  - complementary "Navigasi ruang kerja" [ref=e5]:
+    - link "EAICS Enterprise service desk" [ref=e6] [cursor=pointer]:
+      - /url: /
+      - generic [aria-hidden] [ref=e7]: E
+      - generic [ref=e8]:
+        - strong [ref=e9]: EAICS
+        - generic [ref=e10]: Enterprise service desk
+    - generic [ref=e11]: RUANG KERJA
+    - navigation "Navigasi staf"
+    - generic [ref=e12]:
+      - generic [aria-hidden] [ref=e13]: S
+      - generic [ref=e14]:
+        - strong [ref=e15]: Sesi staf
+        - generic [ref=e16]: Akses mengikuti autentikasi
+  - generic [ref=e17]:
+    - banner [ref=e18]:
+      - generic [ref=e19]:
+        - button "Perkecil navigasi" [expanded] [ref=e20] [cursor=pointer]:
+          - generic [aria-hidden] [ref=e21]: «
+        - generic [ref=e22]:
+          - generic [ref=e23]: EAICS / WORKSPACE
+          - generic [ref=e24]: Email Channel Inbox
+      - generic [ref=e25]: Akses terbatas
+    - main [ref=e28]:
+      - generic [ref=e29]:
+        - link "Beranda" [ref=e30] [cursor=pointer]:
+          - /url: /
+        - generic [aria-hidden] [ref=e31]: /
+        - heading "Email Channel Inbox" [level=1] [ref=e32]
+      - status [ref=e33]:
+        - heading "Autentikasi diperlukan" [level=2] [ref=e34]
+        - paragraph [ref=e35]:
+          - text: Akses memerlukan sesi staf terverifikasi.
+          - link "Masuk" [ref=e36] [cursor=pointer]:
+            - /url: /customer/login
+          - text: untuk melanjutkan.
+    - contentinfo [ref=e37]:
+      - generic [ref=e38]: EAICS
+      - generic [ref=e39]: ·
+      - generic [ref=e40]: Pengalaman layanan yang lebih jelas

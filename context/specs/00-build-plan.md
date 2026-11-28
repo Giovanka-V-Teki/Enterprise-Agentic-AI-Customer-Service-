@@ -206,3 +206,7 @@ Approved implementation slice: `context/specs/11-knowledge-staff-workspace-acces
 - **Verification:** Execute approved CI and release checklist against a clean environment.
 - **Risks/open decisions:** Browser tooling, CI platform, and supported browser matrix.
 
+## Unit 18 — Email channel and canonical conversation envelope
+
+Active specification: `context/specs/18-email-channel-omnichannel.md`. Adds a protected Mailpit-compatible inbound adapter, tenant-scoped verified sender bindings, per-email-session assurance, LangGraph invocation, SMTP replies, and a staff inbox/simulator. The existing React/Vite JavaScript and CSS conventions are retained. Attachments are metadata-only until quarantine/scanning/storage is approved.
+
