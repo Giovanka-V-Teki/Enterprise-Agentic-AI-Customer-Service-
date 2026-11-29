@@ -43,6 +43,21 @@ def trail(correlation_id: str, tenant_id: str | None = None) -> list[dict]:
                    and (tenant_id is None or r["tenant_id"] == tenant_id)],
                   key=lambda r: (r["occurred_at"], r["audit_id"]))
 
+
+def for_object(object_type: str, object_id: str, tenant_id: str | None = None) -> list[dict]:
+    """Return chronological audit entries for a specific object (or linked approval_id)."""
+    return sorted(
+        [
+            r for r in _store
+            if (tenant_id is None or r["tenant_id"] == tenant_id)
+            and (
+                (r["object_type"] == object_type and r["object_id"] == object_id)
+                or (object_type == "approval" and r.get("approval_id") == object_id)
+            )
+        ],
+        key=lambda r: (r["occurred_at"], r["audit_id"]),
+    )
+
 def verify_chain(tenant_id: str) -> tuple[bool, str | None]:
     prev = "GENESIS"
     for r in [x for x in _store if x["tenant_id"] == tenant_id]:

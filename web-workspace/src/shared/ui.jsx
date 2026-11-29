@@ -28,8 +28,11 @@ export function Sev({ v }) {
 
 export function StateBadge({ v }) {
   const s = String(v || '')
-  const cls = /CLOSED|SENT|ACCEPTED|GRANTED/.test(s) ? 'b-green'
-    : /BREACHED|DENIED|OPEN|QUEUED|PENDING|RUNNING|AT_RISK/.test(s) ? 'b-amber'
-    : /REOPENED|REJECT|FAIL|BLOCK/.test(s) ? 'b-red' : 'b-gray'
+  const cls = /EXPIRED|FAILED|DENIED|REJECT|BLOCK|REOPENED/.test(s) ? 'b-red'
+    : /AWAITING_EXECUTION/.test(s) ? 'b-blue'
+    : /NOT_EXECUTED/.test(s) ? 'b-gray'
+    : /CLOSED|SENT|ACCEPTED|EXECUTED|GRANTED/.test(s) ? 'b-green'
+    : /BREACHED|OPEN|QUEUED|PENDING|RUNNING|AT_RISK/.test(s) ? 'b-amber'
+    : 'b-gray'
   return <span className={`badge ${cls}`}>{s || '-'}</span>
 }

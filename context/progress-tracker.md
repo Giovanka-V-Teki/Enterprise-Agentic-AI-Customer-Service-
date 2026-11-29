@@ -54,6 +54,12 @@ Complete and verify the customer conversation journey; production identity remai
   3. Frontend Integration (`web-workspace/src/pages/workspace/ComplaintOfficer.jsx`, `App.jsx`, `routes.js`, `workspace-access.js`): Registered `ComplaintOfficer` on `/complaints` for `complaint_officer` and `supervisor`, and added `/complaints` (`Complaint Adjudication`) to supervisor navigation.
   4. Verified on `main`: `tests/test_supervisor_officer.py` (5/5 passed), `tests/test_agent_graph.py` (4/4 passed), `tests/test_customer_complaints.py` (2/2 passed), `tests/test_access_tiers.py` (8/8 passed), `tests/test_a_skeleton.py` (11/11 passed), `tests/test_workspace_read_model.py` (3/3 passed standalone on clean SQLite DB; shares `customer-test-user` fixture handle with `test_customer_complaints.py` when run in one DB), Vite production build (55 modules transformed), and `npm run test:workspace` (5/5 passed).
 
+- Completed Unit 10: Approval Workflow UI & Durable Execution Boundary (`context/specs/10-approval-workflow-durable-execution.md`):
+  1. Durable Execution Schema & Migration (`app/modules/models.py`, `alembic/versions/0004_approval_execution.py`, `app/modules/approvals.py`): Added `execution_status`, `executed_by`, `executed_at`, `execution_result`, `execution_error`, and `execution_correlation_id` to `ApprovalRow` plus idempotent startup upgrade `ensure_approval_execution_columns(engine)`.
+  2. Verified Execution & Hash Integrity (`app/modules/approvals.py`, `app/modules/tool_gateway.py`, `app/modules/corebank.py`, `app/core/audit.py`, `app/main.py`, `app/modules/routes_a.py`): Enforced canonical SHA-256 verification (`BR-ORC-07`), blocked prohibited tools, kept `GRANTED` strictly separate from execution (`execution_status == "NOT_EXECUTED"`), added `POST /v1/approvals/{aid}/execute` and `GET /v1/approvals/{aid}/audit`, required human `supervisor` principal via `require_human_perm("tool.invoke_write_sensitive")`, enforced `ALLOW_WITH_APPROVAL` and `card_limit_update` in `tool_gateway.py` & `POST /v1/tools/invoke`, and recorded failed executions honestly without claiming success.
+  3. Frontend Dual-Custody Workbench (`web-workspace/src/pages/workspace/Approvals.jsx`, `web-workspace/src/shared/ui.jsx`, `web-workspace/src/styles/workspace.css`): Added KPI strip, lifecycle state filters, expiry countdowns, immutable SHA-256 live comparison via Web Crypto, RBAC-02 self-approval guard, explicit `GRANTED` vs `EXECUTED` / `FAILED` separation, and chronological audit timeline.
+  4. Verified Test Suites: `tests/test_unit10_approvals.py` (8/8 passed), `tests/test_agent_graph.py` (4/4 passed), `tests/test_customer_complaints.py` (2/2 passed), `tests/test_supervisor_officer.py` (5/5 passed), `tests/test_b_skeleton.py` (8/8 passed), `tests/test_security_auth.py` (9/9 passed), `tests/test_access_tiers.py` (8/8 passed), `tests/test_email_channel.py` (7/7 passed), Vite production build (58 modules transformed), and `npm run test:workspace` (7/7 passed including `tests/approval-workflow.test.js`).
+
 ## Current status
 
 - Unit 03 completed and verified per `context/specs/03-role-navigation-shell.md`.
@@ -61,11 +67,15 @@ Complete and verify the customer conversation journey; production identity remai
 - Unit 06 and Unit 07 customer complaints and tracking completed and verified.
 - Unit 08 Agent Workspace Read Model & Queue completed and verified.
 - Unit 09 Supervisor & Complaint Officer Operations completed and verified.
+- Unit 10 Approval Workflow UI & Durable Execution Boundary completed and verified.
+- Unit 18 Email Channel & Canonical Conversation Envelope implemented via PR #16.
 
 ## Next tasks
 
-1. Unit 10: Multi-channel Ingestion Adapters (WhatsApp / Email / Webhook ingestion bridges).
-2. Unit 11: Case & Evidence Management Lifecycle (Adjudication, document verification, multi-department case escalation).
+1. Unit 11: Knowledge Lifecycle & Manager Workspace (full version review/publication/indexing lifecycle beyond the staff access slice).
+2. Unit 12: QA Review Workspace & Evaluation Provenance.
+3. Unit 13: Management Metrics & Reporting.
+4. Unit 14: Administration & Audit Workspace (`/admin`).
 
 ## Open questions
 

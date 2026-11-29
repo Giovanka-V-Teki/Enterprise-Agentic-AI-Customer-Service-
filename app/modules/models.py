@@ -105,6 +105,12 @@ class ApprovalRow(Base):
     requested_at: Mapped[datetime.datetime] = mapped_column(DateTime(timezone=True), default=_ts)
     expires_at: Mapped[datetime.datetime] = mapped_column(DateTime(timezone=True))
     decided_at: Mapped[datetime.datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    execution_status: Mapped[str] = mapped_column(String(20), default="NOT_EXECUTED", index=True)
+    executed_by: Mapped[str | None] = mapped_column(String(60), nullable=True)
+    executed_at: Mapped[datetime.datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    execution_result: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    execution_error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    execution_correlation_id: Mapped[str | None] = mapped_column(String(40), nullable=True)
 
 class HandoffRow(Base):
     """FR-WS-001/002 antrean alih tangan. state: QUEUED/OFFERED/ACCEPTED/TIMED_OUT."""

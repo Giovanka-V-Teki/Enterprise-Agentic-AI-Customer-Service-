@@ -127,6 +127,8 @@ Completed implementation: `context/specs/08-agent-workspace-read-model-queue.md`
 - **Verification:** API security tests and complete approval workflow.
 - **Risks/open decisions:** Exact tool risk classes and execution semantics in TRD.
 
+Completed implementation: `context/specs/10-approval-workflow-durable-execution.md`. Added durable execution tracking on `ApprovalRow` (`0004_approval_execution.py` + `ensure_approval_execution_columns`), canonical SHA-256 verification and `POST /v1/approvals/{aid}/execute`, `GET /v1/approvals/{aid}/audit`, `ALLOW_WITH_APPROVAL` + `card_limit_update` enforcement in `tool_gateway.py` and `/v1/tools/invoke`, human-only `require_human_perm("tool.invoke_write_sensitive")`, and full dual-custody workbench in `web-workspace/src/pages/workspace/Approvals.jsx`.
+
 ## Unit 11 — Knowledge lifecycle and manager workspace
 
 - **Problem:** Article create/search exists but no complete review/publish/index lifecycle or manager UI; lexical retrieval is not a production RAG pipeline.
