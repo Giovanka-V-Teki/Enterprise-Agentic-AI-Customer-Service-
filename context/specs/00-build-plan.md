@@ -168,6 +168,8 @@ Completed implementation: `context/specs/12-qa-review-workspace-provenance.md`. 
 - **Verification:** Metric fixture/aggregation tests and management review.
 - **Risks/open decisions:** Required KPI definitions and privacy aggregation thresholds.
 
+Completed implementation: `context/specs/13-management-metrics-reporting.md`. Added tenant-scoped time-window filtering (`days`, `date_from`, `date_to`), persisted conversation/AI-containment metrics, truthful empty-state denominators (`None` when denominator is 0), unified `GET /v1/analytics/overview`, filter-matched CSV export (`cases`, `handoffs`, `conversations`, `summary`) with audit logging, and upgraded `web-workspace/src/pages/workspace/Analytics.jsx`.
+
 ## Unit 14 — Administration and audit workspace
 
 - **Problem:** No distinct system administration UI; tool registry and audit actions are not grouped into an authorized administrative experience.

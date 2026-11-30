@@ -8,7 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "test:access": "node tests/knowledge-access.test.js",
-    "test:workspace": "node --test tests/knowledge-access.test.js tests/agent-conversation.test.js tests/approval-workflow.test.js tests/knowledge-lifecycle.test.js tests/qa-workspace.test.js"
+    "test:workspace": "node --test tests/knowledge-access.test.js tests/agent-conversation.test.js tests/approval-workflow.test.js tests/knowledge-lifecycle.test.js tests/qa-workspace.test.js tests/management-metrics.test.js"
   },
   "dependencies": {
     "react": "^18.3.1",
