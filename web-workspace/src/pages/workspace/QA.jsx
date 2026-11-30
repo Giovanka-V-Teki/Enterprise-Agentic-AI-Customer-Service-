@@ -201,33 +201,36 @@ export default function QA({ role }) {
             <div className="stat">
               <span className="v">{sum.avg_total}<small style={{ fontSize: 13, color: 'var(--muted)' }}>/{sum.max_total || 80}</small></span>
               <span className="l">Rata-rata Skor</span>
-              <span className="d">Denominator n={sum.n} review tersimpan</span>
+              <span className="d">Dari {sum.n} review tersimpan</span>
             </div>
           </Card>
           <Card>
             <div className="stat">
               <span className="v">{Math.round((sum.auto_fail_rate || 0) * 100)}%</span>
-              <span className="l">Auto-Fail Rate</span>
-              <span className="d">PII / No Citation / Prohibited Tool</span>
+              <span className="l">Tingkat Auto-Fail</span>
+              <span className="d">Pelanggaran berat (PII, tanpa sumber, aksi terlarang)</span>
             </div>
           </Card>
           <Card>
             <div className="stat">
               <span className="v">{sum.open_findings || 0}</span>
               <span className="l">Temuan Aktif</span>
-              <span className="d">Status OPEN / IN_PROGRESS</span>
+              <span className="d">Perlu tindak lanjut (Terbuka / Diproses)</span>
             </div>
           </Card>
         </div>
       )}
 
       {sum?.definitions && (
-        <p className="alert info mt" style={{ fontSize: 11 }}>
-          <strong>Definisi &amp; Sumber Metrik:</strong> {sum.definitions.source} · <code>avg_total</code>: {sum.definitions.avg_total} · <code>coverage_ratio</code>: {sum.definitions.coverage_ratio}.
-        </p>
+        <details className="mt" style={{ fontSize: 12, color: 'var(--muted)' }}>
+          <summary style={{ cursor: 'pointer', fontWeight: 600 }}>Info Cara Perhitungan Metrik (Detail Teknis)</summary>
+          <p className="alert info" style={{ fontSize: 11, marginTop: 6 }}>
+            <strong>Definisi &amp; Sumber Metrik:</strong> {sum.definitions.source} · <code>avg_total</code>: {sum.definitions.avg_total} · <code>coverage_ratio</code>: {sum.definitions.coverage_ratio}.
+          </p>
+        </details>
       )}
 
-      <div className="approval-filter-bar mt">
+      <div className="approval-filter-bar mt" style={{ marginBottom: 16 }}>
         <div className="row">
           <button type="button" className={`approval-pill ${activeTab === 'evaluate' ? 'active' : ''}`} onClick={() => setActiveTab('evaluate')}>
             Antrean &amp; Evaluasi Bukti ({queue.length})
@@ -239,10 +242,13 @@ export default function QA({ role }) {
             Temuan &amp; Tindak Lanjut ({findings.length})
           </button>
         </div>
-        <div className="row">
-          <input type="number" value={seed} onChange={(ev) => setSeed(ev.target.value)} style={{ width: 92, minHeight: 30, padding: '4px 8px' }} aria-label="Sampling seed" />
-          <button type="button" className="btn sm primary" onClick={drawSample} disabled={busy === 'sample'}>
-            {busy === 'sample' ? 'Menarik...' : 'Tarik Sampel (BR-QA-01)'}
+        <div className="row" style={{ alignItems: 'center', gap: 8 }}>
+          <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--muted)', margin: 0 }}>
+            <span>Kode Acak:</span>
+            <input type="number" value={seed} onChange={(ev) => setSeed(ev.target.value)} style={{ width: 76, minHeight: 30, padding: '4px 8px' }} aria-label="Sampling seed" />
+          </label>
+          <button type="button" className="btn sm primary" onClick={drawSample} disabled={busy === 'sample'} title="Tarik Sampel (BR-QA-01): 10% acak + 100% risiko tinggi">
+            {busy === 'sample' ? 'Menarik...' : 'Tarik Sampel Acak'}
           </button>
           <button type="button" className="btn sm" onClick={loadWorkspace}>Muat Ulang</button>
         </div>
@@ -250,7 +256,7 @@ export default function QA({ role }) {
 
       {activeTab === 'evaluate' && (
         <div className="split mt">
-          <Card title={`Antrean Kasus QA (${queue.length})`} sub="Klik kasus untuk membuka transkrip percakapan sumber dan memberi skor berbasis bukti.">
+          <Card title={`Antrean Kasus QA (${queue.length})`} sub="Pilih salah satu kasus di bawah untuk memeriksa percakapan dan memberikan penilaian.">
             <div style={{ overflowX: 'auto' }}>
               <table className="tbl">
                 <thead>
@@ -276,8 +282,8 @@ export default function QA({ role }) {
                         </td>
                         <td>
                           <Sev v={item.severity} />
-                          {item.mandatory_risk && <span className="badge b-red" style={{ marginLeft: 4 }}>100% Risk</span>}
-                          {inSample && <span className="badge b-blue" style={{ marginLeft: 4 }}>Sampled</span>}
+                          {item.mandatory_risk && <span className="badge b-red" style={{ marginLeft: 4 }}>Wajib Periksa</span>}
+                          {inSample && <span className="badge b-blue" style={{ marginLeft: 4 }}>Terpilih</span>}
                         </td>
                         <td><StateBadge v={item.latest_review_status} /></td>
                         <td style={{ fontFamily: 'var(--font-mono)' }}>{item.latest_score != null ? `${item.latest_score}/80` : '—'}</td>
@@ -286,14 +292,14 @@ export default function QA({ role }) {
                   })}
                 </tbody>
               </table>
-              {!queue.length && <Empty text="Belum ada kasus pada tenant ini untuk dievaluasi." />}
+              {!queue.length && <Empty text='Belum ada kasus yang siap dievaluasi saat ini. Klik "Tarik Sampel Acak" atau tunggu kasus baru masuk.' />}
             </div>
           </Card>
 
           <div className="grid">
-            <Card title="Bukti Percakapan Sumber & Rubrik Penilaian" sub="Centang pesan percakapan sumber untuk ditautkan sebagai bukti evaluasi (evaluation provenance).">
+            <Card title="Bukti Percakapan & Penilaian" sub="Centang pesan dari percakapan nasabah untuk dijadikan bukti pendukung penilaian.">
               {!evidence ? (
-                <Empty text="Pilih kasus di sebelah kiri untuk memeriksa percakapan sumber." />
+                <Empty text="Pilih salah satu kasus di sebelah kiri untuk melihat isi percakapan dan mulai menilai." />
               ) : (
                 <div className="form">
                   <dl className="kv">

@@ -1,11 +1,138 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import { req, SEVERITIES } from '../../api.js'
-import { Card, Err, Json, StateBadge } from '../../shared/ui.jsx'
+import { Card, Err, Json } from '../../shared/ui.jsx'
 import { useForm } from '../../shared/useForm.js'
+
+function fmtTime(val) {
+  if (!val) return '-'
+  const d = new Date(val)
+  return Number.isNaN(d.getTime()) ? String(val) : d.toLocaleString('id-ID')
+}
+
+function OperationResult({ out, onClose }) {
+  if (!out) return null
+  const { kind, data, ranAt } = out
+  const timeStr = ranAt ? ranAt.toLocaleTimeString('id-ID') : ''
+
+  let title = 'Hasil Operasi'
+  let summary = 'Operasi berhasil dijalankan.'
+  let metrics = []
+  let detailsList = []
+
+  if (kind === 'tick') {
+    title = 'Hasil Pemeriksaan SLA'
+    const atRisk = Number(data?.at_risk ?? 0)
+    const breached = Number(data?.breached ?? 0)
+    const escalated = Array.isArray(data?.escalated) ? data.escalated : []
+    summary =
+      atRisk === 0 && breached === 0 && escalated.length === 0
+        ? `Pemeriksaan selesai (${timeStr}). Tidak ada kasus baru yang mendekati atau melewati batas SLA.`
+        : `Pemeriksaan selesai (${timeStr}). Ditemukan ${atRisk} kasus mendekati batas waktu, ${breached} kasus melewati batas SLA, dan ${escalated.length} eskalasi baru dibuat untuk Supervisor.`
+    metrics = [
+      { label: 'Mendekati Batas (At Risk)', value: atRisk, color: atRisk > 0 ? '#b54708' : '#027a48' },
+      { label: 'Melewati Batas (Breached)', value: breached, color: breached > 0 ? '#b42318' : '#027a48' },
+      { label: 'Eskalasi Baru Dibuat', value: escalated.length, color: escalated.length > 0 ? '#1d4ed8' : 'var(--text-primary)' },
+    ]
+    detailsList = escalated
+  } else if (kind === 'calc') {
+    title = 'Hasil Perhitungan Batas SLA'
+    summary = `Simulasi jadwal SLA berhasil dihitung (${timeStr}) dengan memperhitungkan jam kerja operasional.`
+    metrics = [
+      { label: 'Batas Respon Awal', value: fmtTime(data?.first_response_due_at), color: 'var(--text-primary)' },
+      { label: 'Batas Penyelesaian', value: fmtTime(data?.resolution_due_at), color: '#b54708' },
+      { label: 'Versi Aturan SLA', value: data?.sla_config_version || data?.config_version || 'Standar', color: 'var(--text-secondary)' },
+    ]
+  } else if (kind === 'drain') {
+    title = 'Hasil Pengiriman Antrean Notifikasi (Outbox)'
+    const sent = Number(data?.sent ?? data?.processed ?? 0)
+    const failed = Number(data?.failed ?? 0)
+    summary =
+      sent === 0 && failed === 0
+        ? `Pemeriksaan outbox selesai (${timeStr}). Tidak ada antrean notifikasi yang perlu dikirim saat ini.`
+        : `Pengiriman outbox selesai (${timeStr}). ${sent} notifikasi berhasil diproses${failed > 0 ? `, ${failed} gagal` : ''}.`
+    metrics = [
+      { label: 'Berhasil Diproses', value: sent, color: '#027a48' },
+      { label: 'Gagal', value: failed, color: failed > 0 ? '#b42318' : 'var(--text-secondary)' },
+    ]
+  } else if (kind === 'notify') {
+    title = 'Hasil Pengiriman Notifikasi Langsung'
+    const status = data?.status || data?.state || 'TERKIRIM'
+    summary = `Notifikasi ke ${data?.target || '-'} melalui ${data?.channel || '-'} berhasil diproses (${timeStr}).`
+    metrics = [
+      { label: 'Status', value: status, color: '#027a48' },
+      { label: 'Kanal', value: data?.channel || '-', color: 'var(--text-primary)' },
+      { label: 'ID Notifikasi', value: data?.notification_id || data?.id || '-', color: 'var(--text-secondary)' },
+    ]
+  }
+
+  return (
+    <Card title={title} className="mt">
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, marginBottom: 12 }}>
+        <p style={{ margin: 0, fontSize: '0.925rem', lineHeight: 1.5 }}>{summary}</p>
+        <button className="btn sm" onClick={onClose}>Tutup</button>
+      </div>
+
+      {metrics.length > 0 && (
+        <div className="grid g3" style={{ marginBottom: detailsList.length > 0 ? 12 : 8 }}>
+          {metrics.map((m) => (
+            <div
+              key={m.label}
+              style={{
+                padding: '10px 12px',
+                borderRadius: 8,
+                border: '1px solid var(--border)',
+                background: 'var(--bg-subtle, #f8fafc)',
+              }}
+            >
+              <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginBottom: 4 }}>{m.label}</div>
+              <div style={{ fontSize: '1.05rem', fontWeight: 700, color: m.color }}>{m.value}</div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {detailsList.length > 0 && (
+        <div style={{ marginBottom: 10 }}>
+          <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginBottom: 6 }}>
+            ID Eskalasi yang Dibuat ({detailsList.length}):
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+            {detailsList.map((id) => (
+              <span
+                key={id}
+                style={{
+                  background: '#eff6ff',
+                  color: '#1d4ed8',
+                  border: '1px solid #bfdbfe',
+                  padding: '3px 8px',
+                  borderRadius: 6,
+                  fontSize: '0.8rem',
+                  fontWeight: 600,
+                }}
+              >
+                {id}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <details style={{ marginTop: 8 }}>
+        <summary style={{ cursor: 'pointer', fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
+          Lihat Detail Teknis (JSON)
+        </summary>
+        <div style={{ marginTop: 8 }}>
+          <Json data={data} />
+        </div>
+      </details>
+    </Card>
+  )
+}
 
 export function SLA({ role }) {
   const [e, setE] = useState(null)
   const [out, setOut] = useState(null)
+  const [busy, setBusy] = useState('')
   const [st, setSt] = useState(null)
   const [records, setRecords] = useState([])
   const [loadingRecords, setLoadingRecords] = useState(false)
@@ -27,10 +154,24 @@ export function SLA({ role }) {
 
   useEffect(() => { loadSlaData() }, [loadSlaData])
 
-  const calc = async () => { setE(null); try { setOut(await req('/v1/sla/calculate', { method: 'POST', role, body: f })) } catch (err) { setE(err) } }
-  const tick = async () => { setE(null); try { setOut(await req('/internal/sla-tick', { method: 'POST', role })); loadSlaData() } catch (err) { setE(err) } }
-  const drain = async () => { setE(null); try { setOut(await req('/internal/outbox-drain', { method: 'POST', role })); loadSlaData() } catch (err) { setE(err) } }
-  const notify = async () => { setE(null); try { setOut(await req('/v1/notifications', { method: 'POST', role, body: { ...nt } })) } catch (err) { setE(err) } }
+  const runOp = async (kind, fn, refresh = false) => {
+    setE(null)
+    setBusy(kind)
+    try {
+      const data = await fn()
+      setOut({ kind, data, ranAt: new Date() })
+      if (refresh) loadSlaData()
+    } catch (err) {
+      setE(err)
+    } finally {
+      setBusy('')
+    }
+  }
+
+  const calc = () => runOp('calc', () => req('/v1/sla/calculate', { method: 'POST', role, body: f }))
+  const tick = () => runOp('tick', () => req('/internal/sla-tick', { method: 'POST', role }), true)
+  const drain = () => runOp('drain', () => req('/internal/outbox-drain', { method: 'POST', role }), true)
+  const notify = () => runOp('notify', () => req('/v1/notifications', { method: 'POST', role, body: { ...nt } }))
 
   return (
     <>
@@ -110,7 +251,7 @@ export function SLA({ role }) {
         )}
       </Card>
 
-      {out && <Card title="Hasil Operasi" className="mt"><Json data={out} /></Card>}
+      <OperationResult out={out} onClose={() => setOut(null)} />
       <div className="grid g3 mt">
         <Card title="Hitung Batas SLA" sub="Kalkulasi jam kerja operasional; Jumat sore → Senin.">
           <div className="form">
@@ -120,21 +261,21 @@ export function SLA({ role }) {
             </div>
             <label>Kategori Masalah<input value={f.category} onChange={setF('category')} placeholder="TRANSACTION_DISPUTE" /></label>
             <label>Waktu Masuk (ISO Timestamp)<input value={f.created_at} onChange={setF('created_at')} /></label>
-            <div className="row"><button className="btn primary" onClick={calc}>Hitung Batas Waktu SLA</button></div>
+            <div className="row"><button className="btn primary" onClick={calc} disabled={busy === 'calc'}>{busy === 'calc' ? 'Menghitung...' : 'Hitung Batas Waktu SLA'}</button></div>
           </div>
         </Card>
         <Card title="Pemantauan SLA & Outbox" sub="Pemeriksaan status keterlambatan (Breach) dan pengiriman notifikasi.">
           <div className="row">
-            <button className="btn primary" onClick={tick}>Jalankan Pemeriksaan SLA</button>
-            <button className="btn" onClick={drain}>Kirim Antrean Notifikasi</button>
-            <button className="btn sm" onClick={loadSlaData}>Cek Status Outbox</button>
+            <button className="btn primary" onClick={tick} disabled={busy === 'tick'}>{busy === 'tick' ? 'Memeriksa...' : 'Jalankan Pemeriksaan SLA'}</button>
+            <button className="btn" onClick={drain} disabled={busy === 'drain'}>{busy === 'drain' ? 'Mengirim...' : 'Kirim Antrean Notifikasi'}</button>
+            <button className="btn sm" onClick={loadSlaData} disabled={loadingRecords}>Cek Status Outbox</button>
           </div>
         </Card>
         <Card title="Kirim Notifikasi Langsung" sub="Pengiriman pesan ke kanal resmi terdaftar nasabah.">
           <div className="form">
             <label>Kanal Notifikasi<select value={nt.channel} onChange={setNt('channel')}>{['REGISTERED_EMAIL', 'REGISTERED_SMS', 'REGISTERED_PUSH', 'REGISTERED_WHATSAPP'].map((o) => <option key={o}>{o}</option>)}</select></label>
             <label>Tujuan Kontak<input value={nt.target} onChange={setNt('target')} placeholder="nasabah@example.test" /></label>
-            <div className="row"><button className="btn primary" onClick={notify}>Kirim Notifikasi</button></div>
+            <div className="row"><button className="btn primary" onClick={notify} disabled={busy === 'notify'}>{busy === 'notify' ? 'Mengirim...' : 'Kirim Notifikasi'}</button></div>
           </div>
         </Card>
       </div>
