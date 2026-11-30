@@ -38,6 +38,15 @@ DOC_STATUS_PENDING = "pending"
 DOC_STATUS_PROCESSING = "processing"
 DOC_STATUS_READY = "ready"
 DOC_STATUS_FAILED = "failed"
+DOC_STATUS_ARCHIVED = "archived"
+
+ARTICLE_STATUSES = {"DRAFT", "IN_REVIEW", "PUBLISHED", "ARCHIVED"}
+ALLOWED_VERSION_TRANSITIONS: dict[str, set[str]] = {
+    "DRAFT": {"IN_REVIEW", "ARCHIVED"},
+    "IN_REVIEW": {"DRAFT", "PUBLISHED", "ARCHIVED"},
+    "PUBLISHED": {"ARCHIVED"},
+    "ARCHIVED": set(),
+}
 _logger = logging.getLogger("eaics.knowledge")
 _logger.setLevel(logging.INFO)
 _SEARCH_STOPWORDS = {"apa", "itu", "yang", "harus", "saya", "lakukan", "jika", "di", "ke", "dari", "dan", "atau", "untuk", "dengan", "pada", "ini", "kepada", "the", "what", "is", "how", "do", "i", "if", "my", "in", "of", "a", "an", "berapa", "bolehkah", "apakah", "jelaskan", "jelasin", "dong", "sih", "deh", "ya", "kan", "ceritakan", "ceritain", "sebutkan", "sebutin", "tolong", "beritahu", "kasih", "tahu", "tau", "info", "informasi", "mengenai", "tentang", "soal", "mohon"}
@@ -441,7 +450,8 @@ def get_document(db: Session, document_id: str, tenant_id: str) -> dict | None:
             "updated_at": doc.updated_at.isoformat() if doc.updated_at else None,
             "processed_at": doc.processed_at.isoformat() if doc.processed_at else None,
             "content": "\n\n".join(c.content for c in chunks),
-            "chunks": [{"chunk_index": c.chunk_index, "content": c.content, "token_count": c.token_count} for c in chunks]}
+            "chunks": [{"chunk_index": c.chunk_index, "content": c.content, "token_count": c.token_count} for c in chunks],
+            "audit_events": audit_svc.for_object("document", document_id, tenant_id)}
 
 def update_document(db: Session, document_id: str, ctx: dict,
                     title: str | None = None, content: str | None = None,
@@ -580,6 +590,57 @@ def delete_document(db: Session, document_id: str, ctx: dict,
     return {"document_id": document_id, "deleted": True, "deleted_chunks": deleted_chunks,
             "message": "Dokumen pengetahuan berhasil dihapus"}
 
+
+def archive_document(db: Session, document_id: str, ctx: dict,
+                     corr: str = "COR-?", tenant_id: str = "TNT-TEST") -> dict:
+    """Arsipkan dokumen pengetahuan sehingga tidak lagi muncul pada retrieval AI."""
+    actor_id = ctx.get("actor_id", "system")
+    actor_type = ctx.get("actor_type", "SYSTEM")
+    doc = db.query(KnowledgeDocumentRow).filter_by(document_id=document_id, tenant_id=tenant_id).first()
+    if not doc:
+        raise AppError("E_NOT_FOUND", "dokumen tidak ditemukan",
+                       customer_message_id="KM.DOCUMENT_NOT_FOUND")
+    if doc.status == DOC_STATUS_PROCESSING:
+        raise AppError("E_CONFLICT", "dokumen sedang diproses dan belum dapat diarsipkan",
+                       customer_message_id="KM.DOCUMENT_PROCESSING")
+    old_status = doc.status
+    doc.status = DOC_STATUS_ARCHIVED
+    doc.updated_at = _now()
+    db.commit()
+    audit_svc.emit(tenant_id, corr, actor_type, actor_id, "knowledge.document.archived",
+                   "document", document_id, "knowledge-svc",
+                   before={"status": old_status}, after={"status": DOC_STATUS_ARCHIVED})
+    return {"document_id": document_id, "status": DOC_STATUS_ARCHIVED, "chunk_count": doc.chunk_count,
+            "message": "Dokumen berhasil diarsipkan dan dikecualikan dari retrieval AI"}
+
+
+def restore_document(db: Session, document_id: str, ctx: dict,
+                     corr: str = "COR-?", tenant_id: str = "TNT-TEST") -> dict:
+    """Pulihkan dokumen yang diarsipkan kembali ke status ready hanya jika potongan indeks tersedia."""
+    actor_id = ctx.get("actor_id", "system")
+    actor_type = ctx.get("actor_type", "SYSTEM")
+    doc = db.query(KnowledgeDocumentRow).filter_by(document_id=document_id, tenant_id=tenant_id).first()
+    if not doc:
+        raise AppError("E_NOT_FOUND", "dokumen tidak ditemukan",
+                       customer_message_id="KM.DOCUMENT_NOT_FOUND")
+    if doc.status != DOC_STATUS_ARCHIVED:
+        raise AppError("E_INVALID_TRANSITION", "hanya dokumen berstatus archived yang dapat dipulihkan",
+                       customer_message_id="KM.INVALID_TRANSITION")
+    actual_chunks = db.query(KnowledgeChunkRow).filter_by(document_id=document_id).count()
+    if actual_chunks <= 0:
+        raise AppError("E_CONFLICT", "dokumen belum memiliki potongan terindeks; jalankan proses ulang",
+                       customer_message_id="KM.NOT_INDEXED")
+    doc.status = DOC_STATUS_READY
+    doc.chunk_count = actual_chunks
+    doc.updated_at = _now()
+    db.commit()
+    audit_svc.emit(tenant_id, corr, actor_type, actor_id, "knowledge.document.restored",
+                   "document", document_id, "knowledge-svc",
+                   before={"status": DOC_STATUS_ARCHIVED},
+                   after={"status": DOC_STATUS_READY, "chunk_count": actual_chunks})
+    return {"document_id": document_id, "status": DOC_STATUS_READY, "chunk_count": actual_chunks,
+            "message": "Dokumen berhasil dipulihkan dan aktif kembali untuk retrieval AI"}
+
 def list_documents(db: Session, tenant_id: str, status: str | None = None) -> list[dict]:
     query = db.query(KnowledgeDocumentRow).filter_by(tenant_id=tenant_id)
     if status:
@@ -594,22 +655,218 @@ def list_documents(db: Session, tenant_id: str, status: str | None = None) -> li
 
 def create_article(db: Session, title: str, body: str, language: str = "id",
                    intents: list | None = None, access: str = "CUSTOMER",
-                   expires_at: str | None = None, corr: str = "COR-?", tenant_id: str = "TNT-TEST") -> dict:
+                   expires_at: str | None = None, corr: str = "COR-?", tenant_id: str = "TNT-TEST",
+                   status: str = "PUBLISHED", ctx: dict | None = None) -> dict:
+    clean_title = (title or "").strip()
+    clean_body = (body or "").strip()
+    if not clean_title:
+        raise AppError("E_VALIDATION", "title required", customer_message_id="KM.TITLE_EMPTY",
+                       details=[{"field": "title", "rule": "REQUIRED"}])
+    if not clean_body:
+        raise AppError("E_VALIDATION", "body required", customer_message_id="KM.EMPTY_CONTENT",
+                       details=[{"field": "body", "rule": "REQUIRED"}])
     if not expires_at:
         raise AppError("E_VALIDATION", "expiry required (BR-KM-01)",
                        customer_message_id="KM.EXPIRY_REQUIRED",
                        details=[{"field": "expires_at", "rule": "REQUIRED"}])
+    clean_access = (access or "CUSTOMER").strip().upper()
+    if clean_access not in ACCESS_ORDER:
+        raise AppError("E_VALIDATION", f"access_level must be one of {ACCESS_ORDER}",
+                       customer_message_id="KM.ACCESS_INVALID")
+    clean_status = (status or "PUBLISHED").strip().upper()
+    if clean_status not in {"DRAFT", "PUBLISHED"}:
+        raise AppError("E_VALIDATION", "initial status must be DRAFT or PUBLISHED",
+                       customer_message_id="KM.STATUS_INVALID")
     aid = new_id("turn"); vid = new_id("turn")
     exp = datetime.datetime.fromisoformat(expires_at.replace("Z", "+00:00"))
-    a = KnowledgeArticleRow(article_id=aid, tenant_id=tenant_id, title=title, summary=body[:200], language=language,
-                            intents=intents or [], access_level=access, status="PUBLISHED",
+    a = KnowledgeArticleRow(article_id=aid, tenant_id=tenant_id, title=clean_title, summary=clean_body[:200], language=language,
+                            intents=intents or [], access_level=clean_access, status=clean_status,
                             current_version_id=vid, expires_at=exp)
-    v = KnowledgeVersionRow(version_id=vid, article_id=aid, version_no=1, body=body,
-                            status="PUBLISHED", expires_at=exp)
+    v = KnowledgeVersionRow(version_id=vid, article_id=aid, version_no=1, body=clean_body,
+                            status=clean_status, expires_at=exp)
     db.add(a); db.add(v); db.commit()
-    audit_svc.emit(tenant_id, corr, "HUMAN_AGENT", "km-manager", "knowledge.version_published",
-                   "article", aid, "knowledge-svc")
-    return {"article_id": aid, "version_id": vid}
+    actor_id = (ctx or {}).get("actor_id", "km-manager")
+    actor_type = (ctx or {}).get("actor_type", "HUMAN_AGENT")
+    action = "knowledge.version_published" if clean_status == "PUBLISHED" else "knowledge.article_created"
+    audit_svc.emit(tenant_id, corr, actor_type, actor_id, action,
+                   "article", aid, "knowledge-svc",
+                   after={"version_id": vid, "version_no": 1, "status": clean_status, "access_level": clean_access})
+    return {"article_id": aid, "version_id": vid, "version_no": 1, "status": clean_status}
+
+
+def _article_summary_dict(db: Session, a: KnowledgeArticleRow, now: datetime.datetime) -> dict:
+    versions = (db.query(KnowledgeVersionRow)
+                .filter_by(article_id=a.article_id)
+                .order_by(KnowledgeVersionRow.version_no.desc())
+                .all())
+    current_v = next((v for v in versions if v.version_id == a.current_version_id), versions[0] if versions else None)
+    exp = _as_utc(a.expires_at)
+    is_expired = bool(exp and exp <= now)
+    effective_status = "EXPIRED" if (a.status == "PUBLISHED" and is_expired) else a.status
+    return {
+        "article_id": a.article_id,
+        "title": a.title,
+        "summary": a.summary,
+        "language": a.language,
+        "intents": a.intents or [],
+        "access_level": a.access_level,
+        "status": a.status,
+        "effective_status": effective_status,
+        "is_expired": is_expired,
+        "current_version_id": a.current_version_id,
+        "current_version_no": current_v.version_no if current_v else 1,
+        "version_count": len(versions),
+        "expires_at": exp.isoformat() if exp else None,
+    }
+
+
+def list_articles(db: Session, tenant_id: str, status: str | None = None) -> list[dict]:
+    now = _now()
+    rows = db.query(KnowledgeArticleRow).filter_by(tenant_id=tenant_id).all()
+    items = [_article_summary_dict(db, a, now) for a in rows]
+    items.reverse()
+    if not status or status.lower() == "all":
+        return items
+    target = status.strip().upper()
+    if target == "EXPIRED":
+        return [it for it in items if it["effective_status"] == "EXPIRED"]
+    return [it for it in items if it["status"] == target]
+
+
+def get_article(db: Session, article_id: str, tenant_id: str) -> dict | None:
+    a = db.query(KnowledgeArticleRow).filter_by(article_id=article_id, tenant_id=tenant_id).first()
+    if not a:
+        return None
+    now = _now()
+    summary = _article_summary_dict(db, a, now)
+    versions = (db.query(KnowledgeVersionRow)
+                .filter_by(article_id=article_id)
+                .order_by(KnowledgeVersionRow.version_no.desc())
+                .all())
+    summary["versions"] = [
+        {
+            "version_id": v.version_id,
+            "version_no": v.version_no,
+            "body": v.body,
+            "status": v.status,
+            "effective_from": _as_utc(v.effective_from).isoformat() if v.effective_from else None,
+            "expires_at": _as_utc(v.expires_at).isoformat() if v.expires_at else None,
+            "is_expired": bool(_as_utc(v.expires_at) and _as_utc(v.expires_at) <= now),
+            "is_current": v.version_id == a.current_version_id,
+            "allowed_transitions": sorted(ALLOWED_VERSION_TRANSITIONS.get(v.status, set())),
+        }
+        for v in versions
+    ]
+    summary["audit_events"] = audit_svc.for_object("article", article_id, tenant_id)
+    return summary
+
+
+def create_article_version(db: Session, article_id: str, body: str, expires_at: str | None,
+                           ctx: dict, corr: str = "COR-?", tenant_id: str = "TNT-TEST",
+                           title: str | None = None, access_level: str | None = None) -> dict:
+    a = db.query(KnowledgeArticleRow).filter_by(article_id=article_id, tenant_id=tenant_id).first()
+    if not a:
+        raise AppError("E_NOT_FOUND", "artikel tidak ditemukan", customer_message_id="KM.ARTICLE_NOT_FOUND")
+    clean_body = (body or "").strip()
+    if not clean_body:
+        raise AppError("E_VALIDATION", "body required", customer_message_id="KM.EMPTY_CONTENT")
+    if not expires_at:
+        raise AppError("E_VALIDATION", "expiry required (BR-KM-01)", customer_message_id="KM.EXPIRY_REQUIRED")
+    exp = datetime.datetime.fromisoformat(expires_at.replace("Z", "+00:00"))
+    if title is not None:
+        cleaned_title = title.strip()
+        if not cleaned_title:
+            raise AppError("E_VALIDATION", "title cannot be empty", customer_message_id="KM.TITLE_EMPTY")
+        a.title = cleaned_title
+    if access_level is not None:
+        clean_access = access_level.strip().upper()
+        if clean_access not in ACCESS_ORDER:
+            raise AppError("E_VALIDATION", f"access_level must be one of {ACCESS_ORDER}",
+                           customer_message_id="KM.ACCESS_INVALID")
+        a.access_level = clean_access
+    existing_versions = db.query(KnowledgeVersionRow).filter_by(article_id=article_id).all()
+    next_no = max((v.version_no for v in existing_versions), default=0) + 1
+    vid = new_id("turn")
+    v = KnowledgeVersionRow(
+        version_id=vid,
+        article_id=article_id,
+        version_no=next_no,
+        body=clean_body,
+        status="DRAFT",
+        expires_at=exp,
+    )
+    db.add(v)
+    db.commit()
+    audit_svc.emit(tenant_id, corr, ctx["actor_type"], ctx["actor_id"], "knowledge.version_created",
+                   "article", article_id, "knowledge-svc",
+                   after={"version_id": vid, "version_no": next_no, "status": "DRAFT"})
+    return {"article_id": article_id, "version_id": vid, "version_no": next_no, "status": "DRAFT",
+            "expires_at": _as_utc(exp).isoformat()}
+
+
+def transition_article_version(db: Session, article_id: str, version_id: str, target_status: str,
+                               ctx: dict, corr: str = "COR-?", tenant_id: str = "TNT-TEST",
+                               note: str = "") -> dict:
+    a = db.query(KnowledgeArticleRow).filter_by(article_id=article_id, tenant_id=tenant_id).first()
+    if not a:
+        raise AppError("E_NOT_FOUND", "artikel tidak ditemukan", customer_message_id="KM.ARTICLE_NOT_FOUND")
+    v = db.query(KnowledgeVersionRow).filter_by(article_id=article_id, version_id=version_id).first()
+    if not v:
+        raise AppError("E_NOT_FOUND", "versi artikel tidak ditemukan", customer_message_id="KM.VERSION_NOT_FOUND")
+    target = (target_status or "").strip().upper()
+    old_status = v.status
+    if target not in ALLOWED_VERSION_TRANSITIONS.get(old_status, set()):
+        raise AppError(
+            "E_INVALID_TRANSITION",
+            f"cannot transition version from {old_status} to {target}",
+            customer_message_id="KM.INVALID_TRANSITION",
+        )
+    now = _now()
+    if target == "PUBLISHED":
+        exp = _as_utc(v.expires_at)
+        if not exp or exp <= now:
+            raise AppError(
+                "E_VALIDATION",
+                "cannot publish an expired knowledge version",
+                customer_message_id="KM.VERSION_EXPIRED",
+            )
+        # Archive any previously published version of this article
+        prev_published = (db.query(KnowledgeVersionRow)
+                          .filter(KnowledgeVersionRow.article_id == article_id,
+                                  KnowledgeVersionRow.status == "PUBLISHED",
+                                  KnowledgeVersionRow.version_id != version_id)
+                          .all())
+        for prev in prev_published:
+            prev.status = "ARCHIVED"
+        v.status = "PUBLISHED"
+        v.effective_from = now
+        a.current_version_id = v.version_id
+        a.status = "PUBLISHED"
+        a.summary = (v.body or "")[:200]
+        a.expires_at = v.expires_at
+        action_name = "knowledge.version_published"
+    elif target == "IN_REVIEW":
+        v.status = "IN_REVIEW"
+        if a.status == "DRAFT":
+            a.status = "IN_REVIEW"
+        action_name = "knowledge.version_submitted"
+    elif target == "DRAFT":
+        v.status = "DRAFT"
+        if a.status == "IN_REVIEW" and a.current_version_id == v.version_id:
+            a.status = "DRAFT"
+        action_name = "knowledge.version_returned_to_draft"
+    else:  # ARCHIVED
+        v.status = "ARCHIVED"
+        if a.current_version_id == v.version_id:
+            a.status = "ARCHIVED"
+        action_name = "knowledge.version_archived"
+
+    db.commit()
+    audit_svc.emit(tenant_id, corr, ctx["actor_type"], ctx["actor_id"], action_name,
+                   "article", article_id, "knowledge-svc",
+                   before={"status": old_status, "version_id": version_id, "version_no": v.version_no},
+                   after={"status": target, "version_id": version_id, "version_no": v.version_no, "note": (note or "").strip()})
+    return get_article(db, article_id, tenant_id)
 
 
 def seed_baseline(db: Session, tenant_id: str = "TNT-TEST"):
@@ -663,8 +920,9 @@ def search_chunks(db: Session, query: str, tenant_id: str, limit: int = 5,
             continue
         doc_name = (doc.original_filename or "").casefold()
         doc_title = (doc.title or "").casefold()
-        internal_markers = ("alih_tangan", "cara_kerja_chatbot", "panduan_sapaan", "internal", "cs_agent", "supervisor", "admin.txt", "management.txt", "qa_analyst.txt", "complaint_officer.txt")
-        if any(m in doc_name or m in doc_title for m in internal_markers):
+        internal_markers = ("alih_tangan", "cara_kerja_chatbot", "panduan_sapaan", "internal", "cs_agent", "supervisor")
+        exact_internal_files = {"admin.txt", "management.txt", "qa_analyst.txt", "complaint_officer.txt"}
+        if any(m in doc_name or m in doc_title for m in internal_markers) or doc_name in exact_internal_files:
             continue
         if re.search(r"(contoh respons|jangan mengarang|kegagalan pencarian knowledge saja|konteks saat alih tangan)", (c.content or "").casefold()):
             continue
@@ -726,8 +984,9 @@ def search(db: Session, query: str, language: str = "id", for_agent: bool = Fals
             # Saring dokumen internal/SOP bot agar tidak bocor ke pelanggan umum (TRD §7.4 & FR-KM)
             doc_name = (doc.original_filename or "").casefold()
             doc_title = (doc.title or "").casefold()
-            internal_markers = ("alih_tangan", "cara_kerja_chatbot", "panduan_sapaan", "internal", "cs_agent", "supervisor", "admin.txt", "management.txt", "qa_analyst.txt", "complaint_officer.txt")
-            if any(m in doc_name or m in doc_title for m in internal_markers):
+            internal_markers = ("alih_tangan", "cara_kerja_chatbot", "panduan_sapaan", "internal", "cs_agent", "supervisor")
+            exact_internal_files = {"admin.txt", "management.txt", "qa_analyst.txt", "complaint_officer.txt"}
+            if any(m in doc_name or m in doc_title for m in internal_markers) or doc_name in exact_internal_files:
                 continue
             if re.search(r"(contoh respons|jangan mengarang|kegagalan pencarian knowledge saja|konteks saat alih tangan)", (c.content or "").casefold()):
                 continue
@@ -746,10 +1005,10 @@ def search(db: Session, query: str, language: str = "id", for_agent: bool = Fals
                  len(query_terms), len(top),
                  sum(1 for _, _, _, kind in top if kind == "article"),
                  sum(1 for _, _, _, kind in top if kind == "document"))
-    audit_svc.emit("TNT-TEST", corr, "SYSTEM", "rag-svc", "knowledge.retrieved",
+    audit_svc.emit(tenant_id, corr, "SYSTEM", "rag-svc", "knowledge.retrieved",
                    "retrieval", corr, "retrieval-svc", after={"hits": len(top)})
     if not top:
-        audit_svc.emit("TNT-TEST", corr, "SYSTEM", "rag-svc", "knowledge.gap_detected",
+        audit_svc.emit(tenant_id, corr, "SYSTEM", "rag-svc", "knowledge.gap_detected",
                        "retrieval", corr, "retrieval-svc")
         return {"results": [], "zero_result": True}
     results = []

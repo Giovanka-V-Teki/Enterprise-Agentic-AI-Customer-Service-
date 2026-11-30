@@ -142,6 +142,8 @@ Completed implementation: `context/specs/10-approval-workflow-durable-execution.
 
 Approved implementation slice: `context/specs/11-knowledge-staff-workspace-access.md`. The existing document page is shared by the seven human Staff Workspace roles. They receive `knowledge.read` and `knowledge.document.ingest`; article authoring remains on `knowledge.write` for Knowledge Manager. This slice does not complete the broader knowledge lifecycle or change the lexical retrieval architecture.
 
+Completed full lifecycle implementation: `context/specs/11-knowledge-lifecycle-manager-workspace.md`. Added article list/detail/immutable versioning and enforced `DRAFT` → `IN_REVIEW` → `PUBLISHED` / `ARCHIVED` transitions, document archive/restore with truthful chunk verification, tenant-scoped audit provenance, audience-aware retrieval testing (`audience=customer|internal`) with citations, and 3-tab `KnowledgeManager.jsx` UI. Lexical retrieval architecture is preserved pending TRD vector/embedding approval.
+
 ## Unit 12 — QA review workspace and evaluation provenance
 
 - **Problem:** QA sample/review/finding APIs exist but no dedicated review workbench and evidence-focused workflow.

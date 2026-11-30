@@ -60,6 +60,13 @@ Complete and verify the customer conversation journey; production identity remai
   3. Frontend Dual-Custody Workbench (`web-workspace/src/pages/workspace/Approvals.jsx`, `web-workspace/src/shared/ui.jsx`, `web-workspace/src/styles/workspace.css`): Added KPI strip, lifecycle state filters, expiry countdowns, immutable SHA-256 live comparison via Web Crypto, RBAC-02 self-approval guard, explicit `GRANTED` vs `EXECUTED` / `FAILED` separation, and chronological audit timeline.
   4. Verified Test Suites: `tests/test_unit10_approvals.py` (8/8 passed), `tests/test_agent_graph.py` (4/4 passed), `tests/test_customer_complaints.py` (2/2 passed), `tests/test_supervisor_officer.py` (5/5 passed), `tests/test_b_skeleton.py` (8/8 passed), `tests/test_security_auth.py` (9/9 passed), `tests/test_access_tiers.py` (8/8 passed), `tests/test_email_channel.py` (7/7 passed), Vite production build (58 modules transformed), and `npm run test:workspace` (7/7 passed including `tests/approval-workflow.test.js`).
 
+- Completed Unit 11: Knowledge Lifecycle & Manager Workspace (`context/specs/11-knowledge-lifecycle-manager-workspace.md`, extending `11-knowledge-staff-workspace-access.md`):
+  1. Article & Immutable Version Lifecycle (`app/modules/knowledge.py`, `app/modules/routes_a.py`): Added `GET /v1/knowledge/articles`, `GET /v1/knowledge/articles/{article_id}`, `POST /v1/knowledge/articles/{article_id}/versions`, and `POST /v1/knowledge/articles/{article_id}/versions/{version_id}/transition` enforcing `DRAFT` → `IN_REVIEW` → `PUBLISHED` / `ARCHIVED`, blocking expired publication (`KM.VERSION_EXPIRED`), preserving active published versions until promotion, and restricting authoring/transitions to `knowledge.write`.
+  2. Document Archive/Restore & Provenance (`app/modules/knowledge.py`, `app/modules/routes_a.py`): Added `POST /v1/knowledge/documents/{document_id}/archive` and `/restore` (requiring actual indexed chunks > 0), enriched document detail with `audit_events`, fixed tenant-scoped audit emission in `search(...)`, and fixed internal filename filtering so customer files like `tarif_admin.txt` are not falsely excluded.
+  3. Retrieval & Citation Test Console (`GET /v1/knowledge/search`): Added optional `audience=customer|internal` simulation (forbidding `customer` from `internal`) and returned exact `citations` alongside `results` and `zero_result`.
+  4. Frontend Manager Workspace (`web-workspace/src/pages/workspace/KnowledgeManager.jsx`, `web-workspace/src/styles/knowledge.css`): Added 3 workspace tabs (**Dokumen Unggahan** with archive/restore + audit trail, **Artikel & Siklus Versi** with role-aware `knowledge_manager` controls, and **Uji Retrieval & Sitasi**).
+  5. Verified Test Suites: `tests/test_unit11_knowledge_lifecycle.py` (6/6 passed), `tests/test_knowledge_documents.py` (36/36 passed across runs), `tests/test_a_skeleton.py` (11/11 passed), `tests/test_agent_graph.py` (4/4 passed), `tests/test_customer_complaints.py` (2/2 passed), `tests/test_security_auth.py` (9/9 passed), Vite production build (58 modules), and `npm run test:workspace` (9/9 passed including `tests/knowledge-lifecycle.test.js`).
+
 ## Current status
 
 - Unit 03 completed and verified per `context/specs/03-role-navigation-shell.md`.
@@ -68,14 +75,14 @@ Complete and verify the customer conversation journey; production identity remai
 - Unit 08 Agent Workspace Read Model & Queue completed and verified.
 - Unit 09 Supervisor & Complaint Officer Operations completed and verified.
 - Unit 10 Approval Workflow UI & Durable Execution Boundary completed and verified.
+- Unit 11 Knowledge Lifecycle & Manager Workspace completed and verified (lexical retrieval preserved pending TRD vector/embedding approval).
 - Unit 18 Email Channel & Canonical Conversation Envelope implemented via PR #16.
 
 ## Next tasks
 
-1. Unit 11: Knowledge Lifecycle & Manager Workspace (full version review/publication/indexing lifecycle beyond the staff access slice).
-2. Unit 12: QA Review Workspace & Evaluation Provenance.
-3. Unit 13: Management Metrics & Reporting.
-4. Unit 14: Administration & Audit Workspace (`/admin`).
+1. Unit 12: QA Review Workspace & Evaluation Provenance.
+2. Unit 13: Management Metrics & Reporting.
+3. Unit 14: Administration & Audit Workspace (`/admin`).
 
 ## Open questions
 

@@ -33,7 +33,209 @@ export function KnowledgeManager({ role }) {
   const [searchQuery, setSearchQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
 
+  // Unit 11 workspace tabs: 'documents' | 'articles' | 'retrieval'
+  const [workspaceTab, setWorkspaceTab] = useState('documents')
+
+  // Unit 11 Article Lifecycle state
+  const [articles, setArticles] = useState([])
+  const [articlesLoading, setArticlesLoading] = useState(false)
+  const [articleStatusFilter, setArticleStatusFilter] = useState('all')
+  const [selectedArticle, setSelectedArticle] = useState(null)
+  const [showCreateArticle, setShowCreateArticle] = useState(false)
+  const [newArticle, setNewArticle] = useState({
+    title: '',
+    body: '',
+    language: 'id',
+    access_level: 'CUSTOMER',
+    expires_at: new Date(Date.now() + 180 * 86400 * 1000).toISOString().slice(0, 10),
+  })
+  const [newVersionBody, setNewVersionBody] = useState('')
+  const [newVersionExpiry, setNewVersionExpiry] = useState(
+    new Date(Date.now() + 180 * 86400 * 1000).toISOString().slice(0, 10)
+  )
+  const [articleBusy, setArticleBusy] = useState('')
+
+  // Unit 11 Retrieval Test Console state
+  const [testQuery, setTestQuery] = useState('')
+  const [testLang, setTestLang] = useState('id')
+  const [testAudience, setTestAudience] = useState('customer')
+  const [testRunning, setTestRunning] = useState(false)
+  const [testResult, setTestResult] = useState(null)
+
+  const canAuthorArticles = role === 'knowledge_manager'
   const fileInputRef = useRef(null)
+
+  const loadArticles = useCallback(async () => {
+    setArticlesLoading(true)
+    try {
+      const qs = articleStatusFilter !== 'all' ? `?status=${encodeURIComponent(articleStatusFilter)}` : ''
+      const r = await req(`/v1/knowledge/articles${qs}`, { role })
+      setArticles(r.items || [])
+    } catch (err) {
+      setError(err)
+    } finally {
+      setArticlesLoading(false)
+    }
+  }, [role, articleStatusFilter])
+
+  useEffect(() => {
+    if (workspaceTab === 'articles') loadArticles()
+  }, [workspaceTab, loadArticles])
+
+  const openArticleDetail = async (articleId) => {
+    setError(null)
+    setNotice(null)
+    setArticleBusy('detail')
+    try {
+      const art = await req(`/v1/knowledge/articles/${encodeURIComponent(articleId)}`, { role })
+      setSelectedArticle(art)
+      const latest = art.versions?.[0]
+      setNewVersionBody(latest?.body || '')
+    } catch (err) {
+      setError(err)
+    } finally {
+      setArticleBusy('')
+    }
+  }
+
+  const createDraftArticle = async (event) => {
+    event.preventDefault()
+    setError(null)
+    setNotice(null)
+    if (!newArticle.title.trim() || !newArticle.body.trim()) {
+      setError(new ApiError(400, 'VALIDATION', 'Judul dan isi artikel wajib diisi.'))
+      return
+    }
+    setArticleBusy('create')
+    try {
+      const expIso = `${newArticle.expires_at}T23:59:59Z`
+      const r = await req('/v1/knowledge/articles', {
+        method: 'POST',
+        role,
+        body: {
+          title: newArticle.title.trim(),
+          body: newArticle.body.trim(),
+          language: newArticle.language,
+          access_level: newArticle.access_level,
+          expires_at: expIso,
+          status: 'DRAFT',
+        },
+      })
+      setNotice(`Artikel draft ${r.article_id} (v1) dibuat. Ajukan review lalu publikasikan agar aktif di retrieval AI.`)
+      setNewArticle({
+        title: '',
+        body: '',
+        language: 'id',
+        access_level: 'CUSTOMER',
+        expires_at: new Date(Date.now() + 180 * 86400 * 1000).toISOString().slice(0, 10),
+      })
+      setShowCreateArticle(false)
+      await loadArticles()
+      await openArticleDetail(r.article_id)
+    } catch (err) {
+      setError(err)
+    } finally {
+      setArticleBusy('')
+    }
+  }
+
+  const addDraftVersion = async (event) => {
+    event.preventDefault()
+    if (!selectedArticle) return
+    setError(null)
+    setNotice(null)
+    if (!newVersionBody.trim()) {
+      setError(new ApiError(400, 'VALIDATION', 'Isi versi baru wajib diisi.'))
+      return
+    }
+    setArticleBusy('version')
+    try {
+      const r = await req(`/v1/knowledge/articles/${encodeURIComponent(selectedArticle.article_id)}/versions`, {
+        method: 'POST',
+        role,
+        body: {
+          body: newVersionBody.trim(),
+          expires_at: `${newVersionExpiry}T23:59:59Z`,
+        },
+      })
+      setNotice(`Versi baru v${r.version_no} (DRAFT) dibuat. Versi aktif sebelumnya tetap berlaku sampai v${r.version_no} dipublikasikan.`)
+      await loadArticles()
+      await openArticleDetail(selectedArticle.article_id)
+    } catch (err) {
+      setError(err)
+    } finally {
+      setArticleBusy('')
+    }
+  }
+
+  const transitionVersion = async (articleId, versionId, targetStatus) => {
+    setError(null)
+    setNotice(null)
+    setArticleBusy(`tr-${versionId}-${targetStatus}`)
+    try {
+      const updated = await req(
+        `/v1/knowledge/articles/${encodeURIComponent(articleId)}/versions/${encodeURIComponent(versionId)}/transition`,
+        { method: 'POST', role, body: { target_status: targetStatus } }
+      )
+      setSelectedArticle(updated)
+      setNotice(`Status versi berhasil diubah ke ${targetStatus}.`)
+      await loadArticles()
+    } catch (err) {
+      setError(err)
+    } finally {
+      setArticleBusy('')
+    }
+  }
+
+  const archiveDoc = async (documentId) => {
+    setError(null)
+    setNotice(null)
+    try {
+      const r = await req(`/v1/knowledge/documents/${encodeURIComponent(documentId)}/archive`, { method: 'POST', role })
+      setNotice(r.message || 'Dokumen berhasil diarsipkan.')
+      await load()
+      if (selected && selected.document_id === documentId) {
+        setSelected(await req(`/v1/knowledge/documents/${encodeURIComponent(documentId)}`, { role }))
+      }
+    } catch (err) {
+      setError(err)
+    }
+  }
+
+  const restoreDoc = async (documentId) => {
+    setError(null)
+    setNotice(null)
+    try {
+      const r = await req(`/v1/knowledge/documents/${encodeURIComponent(documentId)}/restore`, { method: 'POST', role })
+      setNotice(r.message || 'Dokumen berhasil dipulihkan.')
+      await load()
+      if (selected && selected.document_id === documentId) {
+        setSelected(await req(`/v1/knowledge/documents/${encodeURIComponent(documentId)}`, { role }))
+      }
+    } catch (err) {
+      setError(err)
+    }
+  }
+
+  const runRetrievalTest = async (event) => {
+    event.preventDefault()
+    setError(null)
+    const q = testQuery.trim()
+    if (!q) {
+      setError(new ApiError(400, 'EMPTY_QUERY', 'Masukkan pertanyaan uji retrieval terlebih dahulu.'))
+      return
+    }
+    setTestRunning(true)
+    try {
+      const url = `/v1/knowledge/search?q=${encodeURIComponent(q)}&lang=${encodeURIComponent(testLang)}&audience=${encodeURIComponent(testAudience)}`
+      const res = await req(url, { role })
+      setTestResult(res)
+    } catch (err) {
+      setError(err)
+    } finally {
+      setTestRunning(false)
+    }
+  }
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -329,12 +531,17 @@ export function KnowledgeManager({ role }) {
   }
 
   const statusLabel = (s) => {
-    const map = { pending: 'Menunggu', processing: 'Sedang diproses', ready: 'Siap', failed: 'Gagal' }
+    const map = { pending: 'Menunggu', processing: 'Sedang diproses', ready: 'Siap', failed: 'Gagal', archived: 'Diarsipkan' }
     return map[s] || s
   }
 
   const statusBadgeClass = (s) => {
-    const map = { ready: 'b-green', processing: 'b-blue', pending: 'b-amber', failed: 'b-red' }
+    const map = { ready: 'b-green', processing: 'b-blue', pending: 'b-amber', failed: 'b-red', archived: 'b-gray' }
+    return `badge ${map[s] || 'b-gray'}`
+  }
+
+  const articleBadgeClass = (s) => {
+    const map = { PUBLISHED: 'b-green', IN_REVIEW: 'b-blue', DRAFT: 'b-amber', EXPIRED: 'b-red', ARCHIVED: 'b-gray' }
     return `badge ${map[s] || 'b-gray'}`
   }
 
@@ -515,6 +722,22 @@ export function KnowledgeManager({ role }) {
               </div>
             )}
 
+            {selected.audit_events && selected.audit_events.length > 0 && (
+              <div className="mt" style={{ borderTop: '1px solid var(--line)', paddingTop: 16 }}>
+                <strong style={{ display: 'block', fontSize: 13, color: 'var(--ink)', marginBottom: 8 }}>
+                  Riwayat Audit Dokumen ({selected.audit_events.length})
+                </strong>
+                <ul className="timeline">
+                  {selected.audit_events.map((ev) => (
+                    <li key={ev.audit_id}>
+                      <strong>{ev.action}</strong>
+                      <div className="t">{ev.occurred_at ? new Date(ev.occurred_at).toLocaleString('id-ID') : ''} · {ev.actor_id} · {ev.correlation_id}</div>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
             <div className="row mt" style={{ gap: 10, justifyContent: 'flex-end', paddingTop: 16, borderTop: '1px solid var(--line)' }}>
               <button type="button" className="btn" onClick={() => setSelected(null)}>
                 ← Kembali ke Katalog
@@ -522,6 +745,16 @@ export function KnowledgeManager({ role }) {
               <button type="button" className="btn" onClick={() => openEdit(selected.document_id)}>
                 Edit Dokumen Ini
               </button>
+              {selected.status === 'ready' && (
+                <button type="button" className="btn" onClick={() => archiveDoc(selected.document_id)}>
+                  Arsipkan
+                </button>
+              )}
+              {selected.status === 'archived' && (
+                <button type="button" className="btn primary" onClick={() => restoreDoc(selected.document_id)}>
+                  Pulihkan ke Siap
+                </button>
+              )}
               <button type="button" className="btn danger" onClick={() => askDelete(selected)}>
                 Hapus Dokumen
               </button>
@@ -542,16 +775,368 @@ export function KnowledgeManager({ role }) {
           <div className="km-topbar">
             <div className="km-topbar-copy">
               <h2>Knowledge Base Manager</h2>
-              <p>Kelola dokumen referensi resmi dan materi kebijakan yang digunakan AI Customer Service untuk menjawab pertanyaan pelanggan.</p>
+              <p>Kelola dokumen referensi, siklus versi artikel (Draft → Review → Published → Archived), dan uji retrieval AI secara langsung.</p>
             </div>
+            {workspaceTab === 'documents' && (
+              <button
+                type="button"
+                className="btn primary"
+                onClick={() => setShowCreate(!showCreate)}
+              >
+                {showCreate ? 'Tutup Formulir Input' : '+ Tambah Knowledge Base Baru'}
+              </button>
+            )}
+            {workspaceTab === 'articles' && canAuthorArticles && (
+              <button
+                type="button"
+                className="btn primary"
+                onClick={() => setShowCreateArticle((v) => !v)}
+              >
+                {showCreateArticle ? 'Tutup Form Artikel' : '+ Buat Artikel Draft'}
+              </button>
+            )}
+          </div>
+
+          <div className="km-section-tabs">
             <button
               type="button"
-              className="btn primary"
-              onClick={() => setShowCreate(!showCreate)}
+              className={`km-tab-btn ${workspaceTab === 'documents' ? 'active' : ''}`}
+              onClick={() => setWorkspaceTab('documents')}
             >
-              {showCreate ? 'Tutup Formulir Input' : '+ Tambah Knowledge Base Baru'}
+              Dokumen Unggahan ({documents.length})
+            </button>
+            <button
+              type="button"
+              className={`km-tab-btn ${workspaceTab === 'articles' ? 'active' : ''}`}
+              onClick={() => setWorkspaceTab('articles')}
+            >
+              Artikel &amp; Siklus Versi ({articles.length})
+            </button>
+            <button
+              type="button"
+              className={`km-tab-btn ${workspaceTab === 'retrieval' ? 'active' : ''}`}
+              onClick={() => setWorkspaceTab('retrieval')}
+            >
+              Uji Retrieval &amp; Sitasi
             </button>
           </div>
+
+          {workspaceTab === 'articles' ? (
+            <>
+              {!canAuthorArticles && (
+                <p className="alert info">
+                  Mode baca: hanya peran <strong>knowledge_manager</strong> (izin <code>knowledge.write</code>) yang dapat membuat atau mempublikasikan versi artikel.
+                </p>
+              )}
+
+              {showCreateArticle && canAuthorArticles && (
+                <div className="km-card" style={{ borderColor: 'var(--electric-blue)' }}>
+                  <div className="km-card-header">
+                    <div>
+                      <h3 className="km-card-title">Buat Artikel Pengetahuan Baru (Draft v1)</h3>
+                      <p className="km-card-sub">Artikel dimulai sebagai DRAFT dan baru aktif di retrieval AI setelah melalui Review dan Publikasi.</p>
+                    </div>
+                  </div>
+                  <form className="form" onSubmit={createDraftArticle}>
+                    <label>Judul Artikel
+                      <input
+                        type="text"
+                        value={newArticle.title}
+                        onChange={(e) => setNewArticle({ ...newArticle, title: e.target.value })}
+                        placeholder="Contoh: Kebijakan Biaya Transfer Antarbank"
+                        required
+                      />
+                    </label>
+                    <div className="form2">
+                      <label>Bahasa
+                        <select value={newArticle.language} onChange={(e) => setNewArticle({ ...newArticle, language: e.target.value })}>
+                          <option value="id">Indonesia (id)</option>
+                          <option value="en">English (en)</option>
+                        </select>
+                      </label>
+                      <label>Level Akses
+                        <select value={newArticle.access_level} onChange={(e) => setNewArticle({ ...newArticle, access_level: e.target.value })}>
+                          <option value="CUSTOMER">CUSTOMER (Publik Pelanggan)</option>
+                          <option value="PUBLIC">PUBLIC</option>
+                          <option value="INTERNAL">INTERNAL (Hanya Staf)</option>
+                        </select>
+                      </label>
+                    </div>
+                    <label>Berlaku Sampai (BR-KM-01 wajib)
+                      <input
+                        type="date"
+                        value={newArticle.expires_at}
+                        onChange={(e) => setNewArticle({ ...newArticle, expires_at: e.target.value })}
+                        required
+                      />
+                    </label>
+                    <label>Isi Artikel (Versi 1)
+                      <textarea
+                        rows={6}
+                        value={newArticle.body}
+                        onChange={(e) => setNewArticle({ ...newArticle, body: e.target.value })}
+                        placeholder="Tuliskan isi kebijakan resmi di sini..."
+                        required
+                      />
+                    </label>
+                    <div className="row" style={{ justifyContent: 'flex-end' }}>
+                      <button type="button" className="btn" onClick={() => setShowCreateArticle(false)}>Batal</button>
+                      <button type="submit" className="btn primary" disabled={articleBusy === 'create'}>
+                        {articleBusy === 'create' ? 'Menyimpan...' : 'Simpan sebagai Draft'}
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              )}
+
+              <div className="split">
+                <div className="km-card">
+                  <div className="km-card-header">
+                    <div>
+                      <h3 className="km-card-title">Daftar Artikel Pengetahuan ({articles.length})</h3>
+                      <p className="km-card-sub">Klik artikel untuk meninjau versi immutable, transisi status, dan riwayat audit.</p>
+                    </div>
+                    <button type="button" className="btn sm" onClick={loadArticles} disabled={articlesLoading}>
+                      {articlesLoading ? 'Memuat...' : '↻ Muat Ulang'}
+                    </button>
+                  </div>
+                  <div className="km-filter-pills" style={{ marginBottom: 12 }}>
+                    {['all', 'DRAFT', 'IN_REVIEW', 'PUBLISHED', 'ARCHIVED', 'EXPIRED'].map((st) => (
+                      <button
+                        key={st}
+                        type="button"
+                        className={`km-pill ${articleStatusFilter === st ? 'active' : ''}`}
+                        onClick={() => setArticleStatusFilter(st)}
+                      >
+                        {st === 'all' ? 'Semua' : st}
+                      </button>
+                    ))}
+                  </div>
+                  <div style={{ overflowX: 'auto' }}>
+                    <table className="tbl">
+                      <thead>
+                        <tr>
+                          <th>Judul</th>
+                          <th>Akses</th>
+                          <th>Status</th>
+                          <th>Versi</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {articles.length === 0 ? (
+                          <tr><td colSpan="4"><Empty text="Belum ada artikel untuk filter ini." /></td></tr>
+                        ) : (
+                          articles.map((a) => (
+                            <tr
+                              key={a.article_id}
+                              className={`clickable ${selectedArticle?.article_id === a.article_id ? 'sel' : ''}`}
+                              onClick={() => openArticleDetail(a.article_id)}
+                            >
+                              <td><strong>{a.title}</strong><div style={{ fontSize: 11, color: 'var(--muted)' }}>{a.article_id}</div></td>
+                              <td><span className="badge b-gray">{a.access_level}</span></td>
+                              <td><span className={articleBadgeClass(a.effective_status)}>{a.effective_status}</span></td>
+                              <td style={{ fontFamily: 'var(--font-mono)' }}>v{a.current_version_no} ({a.version_count})</td>
+                            </tr>
+                          ))
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                <div className="km-card">
+                  {!selectedArticle ? (
+                    <Empty text="Pilih artikel di kiri untuk mengelola versi dan transisi publikasi." />
+                  ) : (
+                    <div className="form">
+                      <div className="km-card-header" style={{ marginBottom: 4 }}>
+                        <div>
+                          <h3 className="km-card-title">{selectedArticle.title}</h3>
+                          <p className="km-card-sub">
+                            {selectedArticle.article_id} · {selectedArticle.access_level} · {selectedArticle.language}
+                          </p>
+                        </div>
+                        <span className={articleBadgeClass(selectedArticle.effective_status)}>{selectedArticle.effective_status}</span>
+                      </div>
+
+                      <div className="km-version-list">
+                        {(selectedArticle.versions || []).map((v) => (
+                          <div key={v.version_id} className={`km-version-item ${v.is_current ? 'is-current' : ''}`}>
+                            <div className="row" style={{ justifyContent: 'space-between' }}>
+                              <div className="row">
+                                <strong>v{v.version_no}</strong>
+                                <span className={articleBadgeClass(v.status)}>{v.status}</span>
+                                {v.is_current && <span className="badge b-blue">Aktif</span>}
+                                {v.is_expired && <span className="badge b-red">Kedaluwarsa</span>}
+                              </div>
+                              <span style={{ fontSize: 11, color: 'var(--muted)', fontFamily: 'var(--font-mono)' }}>
+                                {v.version_id}
+                              </span>
+                            </div>
+                            <p style={{ margin: '8px 0', fontSize: 12, whiteSpace: 'pre-wrap' }}>{v.body}</p>
+                            <div style={{ fontSize: 11, color: 'var(--muted)' }}>
+                              Kedaluwarsa: {v.expires_at ? new Date(v.expires_at).toLocaleString('id-ID') : '-'}
+                            </div>
+                            {canAuthorArticles && (v.allowed_transitions || []).length > 0 && (
+                              <div className="row" style={{ marginTop: 8 }}>
+                                {v.allowed_transitions.includes('IN_REVIEW') && (
+                                  <button
+                                    type="button"
+                                    className="btn sm"
+                                    disabled={!!articleBusy}
+                                    onClick={() => transitionVersion(selectedArticle.article_id, v.version_id, 'IN_REVIEW')}
+                                  >
+                                    Ajukan Review
+                                  </button>
+                                )}
+                                {v.allowed_transitions.includes('PUBLISHED') && (
+                                  <button
+                                    type="button"
+                                    className="btn sm primary"
+                                    disabled={!!articleBusy || v.is_expired}
+                                    onClick={() => transitionVersion(selectedArticle.article_id, v.version_id, 'PUBLISHED')}
+                                  >
+                                    Publikasikan
+                                  </button>
+                                )}
+                                {v.allowed_transitions.includes('DRAFT') && (
+                                  <button
+                                    type="button"
+                                    className="btn sm"
+                                    disabled={!!articleBusy}
+                                    onClick={() => transitionVersion(selectedArticle.article_id, v.version_id, 'DRAFT')}
+                                  >
+                                    Kembalikan ke Draft
+                                  </button>
+                                )}
+                                {v.allowed_transitions.includes('ARCHIVED') && (
+                                  <button
+                                    type="button"
+                                    className="btn sm danger"
+                                    disabled={!!articleBusy}
+                                    onClick={() => transitionVersion(selectedArticle.article_id, v.version_id, 'ARCHIVED')}
+                                  >
+                                    Arsipkan
+                                  </button>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+
+                      {canAuthorArticles && (
+                        <form className="form" onSubmit={addDraftVersion} style={{ paddingTop: 12, borderTop: '1px solid var(--line)' }}>
+                          <h4 style={{ margin: 0, fontSize: 13 }}>Tambah Versi Revisi Baru (Draft)</h4>
+                          <label>Berlaku Sampai
+                            <input type="date" value={newVersionExpiry} onChange={(e) => setNewVersionExpiry(e.target.value)} required />
+                          </label>
+                          <label>Isi Versi Baru
+                            <textarea rows={4} value={newVersionBody} onChange={(e) => setNewVersionBody(e.target.value)} required />
+                          </label>
+                          <div className="row" style={{ justifyContent: 'flex-end' }}>
+                            <button type="submit" className="btn primary sm" disabled={articleBusy === 'version'}>
+                              {articleBusy === 'version' ? 'Menyimpan...' : '+ Buat Versi Draft Baru'}
+                            </button>
+                          </div>
+                        </form>
+                      )}
+
+                      <div style={{ paddingTop: 12, borderTop: '1px solid var(--line)' }}>
+                        <strong style={{ display: 'block', fontSize: 12, marginBottom: 6 }}>
+                          Riwayat Audit Artikel ({(selectedArticle.audit_events || []).length})
+                        </strong>
+                        {!(selectedArticle.audit_events || []).length ? (
+                          <Empty text="Belum ada riwayat audit artikel pada sesi ini." />
+                        ) : (
+                          <ul className="timeline">
+                            {selectedArticle.audit_events.map((ev) => (
+                              <li key={ev.audit_id}>
+                                <strong>{ev.action}</strong>
+                                <div className="t">{ev.occurred_at ? new Date(ev.occurred_at).toLocaleString('id-ID') : ''} · {ev.actor_id}</div>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </>
+          ) : workspaceTab === 'retrieval' ? (
+            <div className="km-card">
+              <div className="km-card-header">
+                <div>
+                  <h3 className="km-card-title">Uji Retrieval &amp; Provenansi Sitasi</h3>
+                  <p className="km-card-sub">Simulasikan pencarian knowledge base untuk memverifikasi sumber, versi, skor relevansi, dan pemisahan materi publik vs internal.</p>
+                </div>
+              </div>
+              <form className="form" onSubmit={runRetrievalTest}>
+                <label>Pertanyaan / Kata Kunci Uji
+                  <input
+                    type="text"
+                    value={testQuery}
+                    onChange={(e) => setTestQuery(e.target.value)}
+                    placeholder="Contoh: berapa biaya transfer internasional?"
+                    required
+                  />
+                </label>
+                <div className="form2">
+                  <label>Bahasa
+                    <select value={testLang} onChange={(e) => setTestLang(e.target.value)}>
+                      <option value="id">Indonesia (id)</option>
+                      <option value="en">English (en)</option>
+                    </select>
+                  </label>
+                  <label>Simulasi Audiens
+                    <select value={testAudience} onChange={(e) => setTestAudience(e.target.value)}>
+                      <option value="customer">Simulasi Pelanggan (Publik / Customer Only)</option>
+                      <option value="internal">Simulasi Staf Internal (Termasuk Materi INTERNAL)</option>
+                    </select>
+                  </label>
+                </div>
+                <div className="row">
+                  <button type="submit" className="btn primary" disabled={testRunning}>
+                    {testRunning ? 'Mencari...' : 'Jalankan Uji Retrieval'}
+                  </button>
+                </div>
+              </form>
+
+              {testResult && (
+                <div className="mt" style={{ paddingTop: 14, borderTop: '1px solid var(--line)' }}>
+                  {testResult.zero_result ? (
+                    <p className="alert info">
+                      <strong>Zero-Result (Knowledge Gap Terdeteksi):</strong> Tidak ada artikel terpublikasi atau dokumen berstatus Siap yang cocok dengan kueri ini.
+                    </p>
+                  ) : (
+                    <div className="grid">
+                      {(testResult.results || []).map((r, idx) => (
+                        <div key={`${r.article_id || r.document_id}-${idx}`} className="km-retrieval-card">
+                          <div className="row" style={{ justifyContent: 'space-between' }}>
+                            <div className="row">
+                              <span className={`badge ${r.source_type === 'article' ? 'b-violet' : 'b-blue'}`}>
+                                {r.source_type === 'article' ? 'Artikel' : 'Dokumen'}
+                              </span>
+                              <strong>{r.title}</strong>
+                            </div>
+                            <span className="badge b-green">Skor: {r.score}</span>
+                          </div>
+                          <div style={{ fontSize: 11, color: 'var(--muted)', fontFamily: 'var(--font-mono)', margin: '6px 0' }}>
+                            {r.source_type === 'article'
+                              ? `article_id=${r.article_id} · version_id=${r.version_id} · ref=${r.passage_ref}`
+                              : `document_id=${r.document_id} · v${r.version_no} · ref=${r.passage_ref}`}
+                          </div>
+                          <p style={{ margin: 0, fontSize: 12, whiteSpace: 'pre-wrap' }}>{r.body}</p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          ) : (
+            <>
 
           {/* KPI / Stats Overview Row */}
           <div className="km-stats-row">
@@ -733,6 +1318,13 @@ export function KnowledgeManager({ role }) {
                 >
                   Gagal ({documents.filter((d) => d.status === 'failed').length})
                 </button>
+                <button
+                  type="button"
+                  className={`km-pill ${statusFilter === 'archived' ? 'active' : ''}`}
+                  onClick={() => setStatusFilter('archived')}
+                >
+                  Diarsipkan ({documents.filter((d) => d.status === 'archived').length})
+                </button>
               </div>
             </div>
 
@@ -781,6 +1373,12 @@ export function KnowledgeManager({ role }) {
                             {d.status === 'failed' && (
                               <button type="button" className="btn sm primary" onClick={() => retry(d.document_id)}>Coba Lagi</button>
                             )}
+                            {d.status === 'ready' && (
+                              <button type="button" className="btn sm" onClick={() => archiveDoc(d.document_id)}>Arsipkan</button>
+                            )}
+                            {d.status === 'archived' && (
+                              <button type="button" className="btn sm primary" onClick={() => restoreDoc(d.document_id)}>Pulihkan</button>
+                            )}
                             <button
                               type="button"
                               className="btn sm"
@@ -814,6 +1412,8 @@ export function KnowledgeManager({ role }) {
               </table>
             </div>
           </div>
+          </>
+          )}
         </>
       )}
 

@@ -149,6 +149,39 @@
   margin-top: 6px;
 }
 
+/* Unit 11 Workspace Section Tabs, Article Versions & Retrieval Tester */
+.km-section-tabs {
+  display: inline-flex;
+  padding: 4px;
+  background: var(--surface-alt);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  gap: 4px;
+  flex-wrap: wrap;
+  width: fit-content;
+}
+.km-version-list {
+  display: grid;
+  gap: 10px;
+}
+.km-version-item {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+.km-version-item.is-current {
+  border-color: var(--brand-accent);
+  background: var(--brand-soft);
+}
+.km-retrieval-card {
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--electric-blue);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+
 @media (max-width: 900px) {
   .km-stats-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

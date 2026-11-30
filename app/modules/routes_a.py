@@ -763,17 +763,77 @@ def register(app):
         try:
             return KmSvc.create_article(db, body["title"], body["body"], body.get("language", "id"),
                                         body.get("intents", []), body.get("access_level", "CUSTOMER"),
-                                        body.get("expires_at"), request.state.correlation_id, ctx["tenant_id"])
+                                        body.get("expires_at"), request.state.correlation_id, ctx["tenant_id"],
+                                        status=body.get("status", "PUBLISHED"), ctx=ctx)
+        finally:
+            db.close()
+
+    @app.get("/v1/knowledge/articles")
+    async def km_list_articles(status: str | None = None,
+                               ctx=Depends(require_human_perm("knowledge.read"))):
+        db = SessionLocal()
+        try:
+            return {"items": KmSvc.list_articles(db, ctx["tenant_id"], status)}
+        finally:
+            db.close()
+
+    @app.get("/v1/knowledge/articles/{article_id}")
+    async def km_get_article(article_id: str,
+                             ctx=Depends(require_human_perm("knowledge.read"))):
+        db = SessionLocal()
+        try:
+            art = KmSvc.get_article(db, article_id, ctx["tenant_id"])
+            if not art:
+                raise AppError("E_NOT_FOUND", "artikel tidak ditemukan",
+                               customer_message_id="KM.ARTICLE_NOT_FOUND")
+            return art
+        finally:
+            db.close()
+
+    @app.post("/v1/knowledge/articles/{article_id}/versions")
+    async def km_create_article_version(article_id: str, body: dict, request: Request,
+                                        ctx=Depends(require_human_perm("knowledge.write"))):
+        db = SessionLocal()
+        try:
+            return KmSvc.create_article_version(
+                db, article_id, body.get("body", ""), body.get("expires_at"), ctx,
+                corr=request.state.correlation_id, tenant_id=ctx["tenant_id"],
+                title=body.get("title"), access_level=body.get("access_level"),
+            )
+        finally:
+            db.close()
+
+    @app.post("/v1/knowledge/articles/{article_id}/versions/{version_id}/transition")
+    async def km_transition_article_version(article_id: str, version_id: str, body: dict, request: Request,
+                                            ctx=Depends(require_human_perm("knowledge.write"))):
+        db = SessionLocal()
+        try:
+            return KmSvc.transition_article_version(
+                db, article_id, version_id, body.get("target_status", ""), ctx,
+                corr=request.state.correlation_id, tenant_id=ctx["tenant_id"],
+                note=body.get("note", ""),
+            )
         finally:
             db.close()
 
     @app.get("/v1/knowledge/search")
-    async def km_search(q: str, lang: str = "id", request: Request = None,
+    async def km_search(q: str, lang: str = "id", audience: str | None = None, request: Request = None,
                         ctx=Depends(require_perm("knowledge.read"))):
         db = SessionLocal()
         try:
-            for_agent = ctx["role"] in ("cs_agent", "supervisor")
-            return KmSvc.search(db, q, lang, for_agent, request.state.correlation_id if request else "COR-?", ctx["tenant_id"])
+            if audience is None:
+                for_agent = ctx["role"] in ("cs_agent", "supervisor")
+            elif audience.lower() == "customer":
+                for_agent = False
+            elif audience.lower() == "internal":
+                if ctx["role"] == "customer":
+                    raise _forbidden(ctx["role"], "knowledge.internal")
+                for_agent = True
+            else:
+                raise AppError("E_VALIDATION", "audience must be customer or internal",
+                               customer_message_id="KM.AUDIENCE_INVALID")
+            res = KmSvc.search(db, q, lang, for_agent, request.state.correlation_id if request else "COR-?", ctx["tenant_id"])
+            return {**res, "citations": KmSvc.cite(res.get("results", []))}
         finally:
             db.close()
 
@@ -891,6 +951,36 @@ def register(app):
                 tenant_id=ctx["tenant_id"],
             )
             _log_knowledge_diagnostic(db, ctx["tenant_id"], "delete", "ok")
+            return result
+        finally:
+            db.close()
+
+    @app.post("/v1/knowledge/documents/{document_id}/archive")
+    async def km_archive_document(document_id: str, request: Request = None,
+                                  ctx=Depends(require_human_perm("knowledge.document.ingest"))):
+        db = SessionLocal()
+        try:
+            result = KmSvc.archive_document(
+                db, document_id, ctx,
+                corr=request.state.correlation_id if request else "COR-?",
+                tenant_id=ctx["tenant_id"],
+            )
+            _log_knowledge_diagnostic(db, ctx["tenant_id"], "archive", result.get("status", "ok"))
+            return result
+        finally:
+            db.close()
+
+    @app.post("/v1/knowledge/documents/{document_id}/restore")
+    async def km_restore_document(document_id: str, request: Request = None,
+                                  ctx=Depends(require_human_perm("knowledge.document.ingest"))):
+        db = SessionLocal()
+        try:
+            result = KmSvc.restore_document(
+                db, document_id, ctx,
+                corr=request.state.correlation_id if request else "COR-?",
+                tenant_id=ctx["tenant_id"],
+            )
+            _log_knowledge_diagnostic(db, ctx["tenant_id"], "restore", result.get("status", "ok"))
             return result
         finally:
             db.close()
