@@ -155,6 +155,8 @@ Completed full lifecycle implementation: `context/specs/11-knowledge-lifecycle-m
 - **Verification:** QA workflow and metric derivation checks.
 - **Risks/open decisions:** Consent, sampling denominator, reviewer calibration, and evaluation rubric.
 
+Completed implementation: `context/specs/12-qa-review-workspace-provenance.md`. Extended `QaSampleRow`, `QaReviewRow`, and `QaFindingRow` with tenant/conversation/evidence provenance (`0005_qa_provenance.py` + `ensure_qa_provenance_columns`), added `/v1/qa/summary`, `/v1/qa/queue`, `/v1/qa/items/{case_id}/evidence`, `/v1/qa/samples`, `/v1/qa/reviews`, `/v1/qa/findings`, and `PATCH /v1/qa/findings/{finding_id}` restricted to human `qa_analyst`, validated cited message IDs against source conversations, and upgraded `web-workspace/src/pages/workspace/QA.jsx` with evidence viewer, rubric, review history, and finding tracker.
+
 ## Unit 13 — Management metrics and reporting
 
 - **Problem:** Dashboard exists but can dominate UX and its data definitions/source traceability need to be clear.

@@ -1,73 +1,507 @@
 import React, { useCallback, useEffect, useState } from 'react'
-import { QA_AUTO_FAIL, QA_FIELDS, QA_FINDING_TYPES, SEVERITIES, req } from '../../api.js'
+import { ApiError, QA_AUTO_FAIL, QA_FIELDS, QA_FINDING_TYPES, SEVERITIES, req } from '../../api.js'
 import { useForm } from '../../shared/useForm.js'
-import { Card, Err, Json } from '../../shared/ui.jsx'
+import { Card, Empty, Err, Sev, StateBadge } from '../../shared/ui.jsx'
+
+const DEFAULT_SCORES = {
+  identitas: 8,
+  sitasi: 8,
+  klasifikasi: 8,
+  tool: 8,
+  bukti: 8,
+  komunikasi: 8,
+  komitmen: 8,
+  penutupan: 8,
+}
+
+function formatTs(iso) {
+  if (!iso) return '—'
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return iso
+  return d.toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
+}
 
 export default function QA({ role }) {
   const [e, setE] = useState(null)
-  const [out, setOut] = useState(null)
+  const [notice, setNotice] = useState(null)
+  const [activeTab, setActiveTab] = useState('evaluate') // 'evaluate' | 'reviews' | 'findings'
   const [sum, setSum] = useState(null)
+  const [queue, setQueue] = useState([])
+  const [reviews, setReviews] = useState([])
+  const [findings, setFindings] = useState([])
+  const [findingFilter, setFindingFilter] = useState('ALL')
+  const [sampledIds, setSampledIds] = useState([])
   const [seed, setSeed] = useState(42)
-  const [sc, setSc] = useForm({ item_id: '', auto_fail: '' })
-  const [scores, setScores] = useState({ identitas: 8, sitasi: 8, klasifikasi: 8, tool: 8, bukti: 8, komunikasi: 8, komitmen: 8, penutupan: 8 })
-  const [fo, setFo] = useForm({ review_id: '', type: 'individual_coaching', severity: 'MEDIUM', description: '' })
+  const [busy, setBusy] = useState('')
 
-  const loadSum = useCallback(async () => {
-    try { setSum(await req('/v1/analytics/qa', { role })) } catch { /* peran tanpa analytics.read */ }
-  }, [role])
-  useEffect(() => { loadSum() }, [loadSum])
+  // Selected case & evidence provenance state
+  const [selectedCaseId, setSelectedCaseId] = useState('')
+  const [evidence, setEvidence] = useState(null)
+  const [citedMessageIds, setCitedMessageIds] = useState([])
+  const [evidenceNote, setEvidenceNote] = useState('')
+  const [autoFail, setAutoFail] = useState('')
+  const [reviewNotes, setReviewNotes] = useState('')
+  const [scores, setScores] = useState(DEFAULT_SCORES)
 
-  const sample = async () => { setE(null); try { const r = await req('/v1/qa/sample', { method: 'POST', role, body: { seed: Number(seed) } }); setOut(r); } catch (err) { setE(err) } }
-  const review = async () => {
+  // Finding form state
+  const [fo, setFo, resetFo] = useForm({ review_id: '', type: 'individual_coaching', severity: 'MEDIUM', description: '' })
+
+  const loadWorkspace = useCallback(async () => {
     setE(null)
     try {
-      const s = Object.fromEntries(Object.entries(scores).map(([k, v]) => [k, Number(v)]))
-      const r = await req('/v1/qa/reviews', { method: 'POST', role, body: { item_id: sc.item_id, scores: s, ...(sc.auto_fail ? { auto_fail: sc.auto_fail } : {}) } })
-      setOut(r); loadSum()
-    } catch (err) { setE(err) }
+      const [s, q, r, f] = await Promise.all([
+        req('/v1/qa/summary', { role }),
+        req('/v1/qa/queue', { role }),
+        req('/v1/qa/reviews', { role }),
+        req(`/v1/qa/findings${findingFilter !== 'ALL' ? `?status=${encodeURIComponent(findingFilter)}` : ''}`, { role }),
+      ])
+      setSum(s)
+      setQueue(q.items || [])
+      setReviews(r.items || [])
+      setFindings(f.items || [])
+    } catch (err) {
+      setE(err)
+    }
+  }, [role, findingFilter])
+
+  useEffect(() => {
+    loadWorkspace()
+  }, [loadWorkspace])
+
+  const openEvidence = async (caseId) => {
+    setE(null)
+    setNotice(null)
+    setSelectedCaseId(caseId)
+    setCitedMessageIds([])
+    setEvidenceNote('')
+    setAutoFail('')
+    setReviewNotes('')
+    setScores(DEFAULT_SCORES)
+    setBusy('evidence')
+    try {
+      const bundle = await req(`/v1/qa/items/${encodeURIComponent(caseId)}/evidence`, { role })
+      setEvidence(bundle)
+    } catch (err) {
+      setE(err)
+    } finally {
+      setBusy('')
+    }
   }
-  const finding = async () => { setE(null); try { const r = await req('/v1/qa/findings', { method: 'POST', role, body: { ...fo } }); setOut(r) } catch (err) { setE(err) } }
+
+  const toggleMessageCitation = (msgId) => {
+    setCitedMessageIds((prev) =>
+      prev.includes(msgId) ? prev.filter((id) => id !== msgId) : [...prev, msgId]
+    )
+  }
+
+  const drawSample = async () => {
+    setE(null)
+    setNotice(null)
+    setBusy('sample')
+    try {
+      const r = await req('/v1/qa/sample', { method: 'POST', role, body: { seed: Number(seed) } })
+      setSampledIds(r.selected_ids || [])
+      setNotice(`Sampel ${r.sample_run_id} ditarik (metode ${r.method}, seed=${r.seed}): ${r.selected_count} item terpilih dari populasi ${r.population_size} kasus.`)
+      await loadWorkspace()
+    } catch (err) {
+      setE(err)
+    } finally {
+      setBusy('')
+    }
+  }
+
+  const submitReview = async () => {
+    if (!selectedCaseId) {
+      setE(new ApiError(400, 'VALIDATION', 'Pilih kasus dari antrean terlebih dahulu.'))
+      return
+    }
+    setE(null)
+    setNotice(null)
+    setBusy('review')
+    try {
+      const cleanScores = Object.fromEntries(Object.entries(scores).map(([k, v]) => [k, Number(v)]))
+      const r = await req('/v1/qa/reviews', {
+        method: 'POST',
+        role,
+        body: {
+          item_id: selectedCaseId,
+          scores: cleanScores,
+          ...(autoFail ? { auto_fail: autoFail } : {}),
+          evidence_refs: { message_ids: citedMessageIds, notes: evidenceNote.trim() },
+          notes: reviewNotes.trim(),
+        },
+      })
+      setNotice(`Review ${r.review_id} tersimpan (${r.status} · skor ${r.total}/${r.max_total}, ${citedMessageIds.length} bukti pesan tertaut).`)
+      await Promise.all([loadWorkspace(), openEvidence(selectedCaseId)])
+    } catch (err) {
+      setE(err)
+    } finally {
+      setBusy('')
+    }
+  }
+
+  const submitFinding = async () => {
+    setE(null)
+    setNotice(null)
+    if (!fo.review_id.trim() || !fo.description.trim()) {
+      setE(new ApiError(400, 'VALIDATION', 'Review ID dan deskripsi temuan wajib diisi.'))
+      return
+    }
+    setBusy('finding')
+    try {
+      const r = await req('/v1/qa/findings', {
+        method: 'POST',
+        role,
+        body: { review_id: fo.review_id.trim(), type: fo.type, severity: fo.severity, description: fo.description.trim() },
+      })
+      setNotice(`Temuan ${r.finding_id} dicatat dan diarahkan ke ${r.routed_to}.`)
+      resetFo()
+      await loadWorkspace()
+    } catch (err) {
+      setE(err)
+    } finally {
+      setBusy('')
+    }
+  }
+
+  const updateFindingStatus = async (findingId, nextStatus) => {
+    setE(null)
+    setNotice(null)
+    setBusy(`upd-${findingId}`)
+    try {
+      await req(`/v1/qa/findings/${encodeURIComponent(findingId)}`, {
+        method: 'PATCH',
+        role,
+        body: { status: nextStatus, resolution_note: `Status diperbarui ke ${nextStatus}` },
+      })
+      setNotice(`Status temuan ${findingId} diperbarui ke ${nextStatus}.`)
+      await loadWorkspace()
+    } catch (err) {
+      setE(err)
+    } finally {
+      setBusy('')
+    }
+  }
 
   return (
     <>
-      <p className="alert info">Review hanya dapat dilakukan oleh pengguna yang memiliki izin QA. Akses ditentukan oleh sesi terverifikasi.</p>
       <Err e={e} onClose={() => setE(null)} />
+      {notice && <p className="alert ok">{notice}</p>}
+
       {sum && (
         <div className="grid g4">
-          <Card><div className="stat"><span className="v">{sum.n}</span><span className="l">Review</span></div></Card>
-          <Card><div className="stat"><span className="v">{sum.avg_total}</span><span className="l">Rata-rata total</span></div></Card>
-          <Card><div className="stat"><span className="v">{Math.round((sum.auto_fail_rate || 0) * 100)}%</span><span className="l">Auto-fail rate</span></div></Card>
-          <Card><div className="stat"><span className="v">{sum.by_field ? Object.keys(sum.by_field).length : 0}</span><span className="l">Dimensi nilai</span></div></Card>
+          <Card>
+            <div className="stat">
+              <span className="v">{sum.n}</span>
+              <span className="l">Total Review QA</span>
+              <span className="d">Cakupan: {sum.reviewed_cases}/{sum.eligible_cases} kasus layak ({Math.round((sum.coverage_ratio || 0) * 100)}%)</span>
+            </div>
+          </Card>
+          <Card>
+            <div className="stat">
+              <span className="v">{sum.avg_total}<small style={{ fontSize: 13, color: 'var(--muted)' }}>/{sum.max_total || 80}</small></span>
+              <span className="l">Rata-rata Skor</span>
+              <span className="d">Denominator n={sum.n} review tersimpan</span>
+            </div>
+          </Card>
+          <Card>
+            <div className="stat">
+              <span className="v">{Math.round((sum.auto_fail_rate || 0) * 100)}%</span>
+              <span className="l">Auto-Fail Rate</span>
+              <span className="d">PII / No Citation / Prohibited Tool</span>
+            </div>
+          </Card>
+          <Card>
+            <div className="stat">
+              <span className="v">{sum.open_findings || 0}</span>
+              <span className="l">Temuan Aktif</span>
+              <span className="d">Status OPEN / IN_PROGRESS</span>
+            </div>
+          </Card>
         </div>
       )}
-      {out && <Card title="Hasil Operasi"><Json data={out} /></Card>}
-      <div className="grid g3 mt">
-        <Card title="Tarik Sampel Acak (Sampling)" sub="Pengambilan sampel acak percakapan untuk audit kualitas pelayanan.">
-          <div className="form"><label>Random Seed<input type="number" value={seed} onChange={(e) => setSeed(e.target.value)} /></label>
-            <div className="row"><button className="btn primary" onClick={sample}>Tarik Sampel Evaluasi</button></div></div>
-        </Card>
-        <Card title="Penilaian Mutu (Review Scoring)" sub="Skor skala 0–10 untuk setiap dimensi pelayanan.">
-          <div className="form">
-            <label>Item ID (Kasus / Percakapan)<input value={sc.item_id} onChange={setSc('item_id')} placeholder="CAS-..." /></label>
-            <div className="form2">{QA_FIELDS.map((fld) => (
-              <label key={fld}>{fld}<input type="number" min={0} max={10} value={scores[fld]} onChange={(e) => setScores({ ...scores, [fld]: e.target.value })} /></label>))}
-            </div>
-            <label>Auto-Fail Trigger<select value={sc.auto_fail} onChange={setSc('auto_fail')}><option value="">— Tidak ada pelanggaran fatal —</option>{QA_AUTO_FAIL.map((o) => <option key={o}>{o}</option>)}</select></label>
-            <div className="row"><button className="btn primary" onClick={review}>Simpan Hasil Review</button></div>
-          </div>
-        </Card>
-        <Card title="Catat Temuan (Findings)" sub="Tindak lanjut hasil penilaian: Coaching, Knowledge Base, atau Investigasi.">
-          <div className="form">
-            <label>Review ID<input value={fo.review_id} onChange={setFo('review_id')} placeholder="REV-..." /></label>
-            <div className="form2">
-              <label>Tipe Tindak Lanjut<select value={fo.type} onChange={setFo('type')}>{QA_FINDING_TYPES.map((o) => <option key={o}>{o}</option>)}</select></label>
-              <label>Severity<select value={fo.severity} onChange={setFo('severity')}>{SEVERITIES.map((o) => <option key={o}>{o}</option>)}</select></label>
-            </div>
-            <label>Deskripsi Temuan<textarea value={fo.description} onChange={setFo('description')} rows={2} placeholder="Rincian catatan dan rekomendasi perbaikan..." /></label>
-            <div className="row"><button className="btn primary" onClick={finding}>Daftarkan Temuan</button></div>
-          </div>
-        </Card>
+
+      {sum?.definitions && (
+        <p className="alert info mt" style={{ fontSize: 11 }}>
+          <strong>Definisi &amp; Sumber Metrik:</strong> {sum.definitions.source} · <code>avg_total</code>: {sum.definitions.avg_total} · <code>coverage_ratio</code>: {sum.definitions.coverage_ratio}.
+        </p>
+      )}
+
+      <div className="approval-filter-bar mt">
+        <div className="row">
+          <button type="button" className={`approval-pill ${activeTab === 'evaluate' ? 'active' : ''}`} onClick={() => setActiveTab('evaluate')}>
+            Antrean &amp; Evaluasi Bukti ({queue.length})
+          </button>
+          <button type="button" className={`approval-pill ${activeTab === 'reviews' ? 'active' : ''}`} onClick={() => setActiveTab('reviews')}>
+            Riwayat Review ({reviews.length})
+          </button>
+          <button type="button" className={`approval-pill ${activeTab === 'findings' ? 'active' : ''}`} onClick={() => setActiveTab('findings')}>
+            Temuan &amp; Tindak Lanjut ({findings.length})
+          </button>
+        </div>
+        <div className="row">
+          <input type="number" value={seed} onChange={(ev) => setSeed(ev.target.value)} style={{ width: 92, minHeight: 30, padding: '4px 8px' }} aria-label="Sampling seed" />
+          <button type="button" className="btn sm primary" onClick={drawSample} disabled={busy === 'sample'}>
+            {busy === 'sample' ? 'Menarik...' : 'Tarik Sampel (BR-QA-01)'}
+          </button>
+          <button type="button" className="btn sm" onClick={loadWorkspace}>Muat Ulang</button>
+        </div>
       </div>
+
+      {activeTab === 'evaluate' && (
+        <div className="split mt">
+          <Card title={`Antrean Kasus QA (${queue.length})`} sub="Klik kasus untuk membuka transkrip percakapan sumber dan memberi skor berbasis bukti.">
+            <div style={{ overflowX: 'auto' }}>
+              <table className="tbl">
+                <thead>
+                  <tr>
+                    <th>Kasus</th>
+                    <th>Risiko</th>
+                    <th>Status QA</th>
+                    <th>Skor</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {queue.map((item) => {
+                    const inSample = sampledIds.includes(item.case_id)
+                    return (
+                      <tr
+                        key={item.case_id}
+                        className={`clickable ${selectedCaseId === item.case_id ? 'sel' : ''}`}
+                        onClick={() => openEvidence(item.case_id)}
+                      >
+                        <td>
+                          <div><strong>{item.customer_reference || item.case_id}</strong></div>
+                          <div style={{ fontSize: 11, color: 'var(--muted)' }}>{item.category} · {item.status}</div>
+                        </td>
+                        <td>
+                          <Sev v={item.severity} />
+                          {item.mandatory_risk && <span className="badge b-red" style={{ marginLeft: 4 }}>100% Risk</span>}
+                          {inSample && <span className="badge b-blue" style={{ marginLeft: 4 }}>Sampled</span>}
+                        </td>
+                        <td><StateBadge v={item.latest_review_status} /></td>
+                        <td style={{ fontFamily: 'var(--font-mono)' }}>{item.latest_score != null ? `${item.latest_score}/80` : '—'}</td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+              {!queue.length && <Empty text="Belum ada kasus pada tenant ini untuk dievaluasi." />}
+            </div>
+          </Card>
+
+          <div className="grid">
+            <Card title="Bukti Percakapan Sumber & Rubrik Penilaian" sub="Centang pesan percakapan sumber untuk ditautkan sebagai bukti evaluasi (evaluation provenance).">
+              {!evidence ? (
+                <Empty text="Pilih kasus di sebelah kiri untuk memeriksa percakapan sumber." />
+              ) : (
+                <div className="form">
+                  <dl className="kv">
+                    <dt>Kasus</dt><dd><code>{evidence.case.case_id}</code> ({evidence.case.customer_reference})</dd>
+                    <dt>Percakapan Sumber</dt><dd><code>{evidence.case.conversation_id || 'Tidak tertaut'}</code></dd>
+                    <dt>Kategori / Severity</dt><dd>{evidence.case.category} · <Sev v={evidence.case.severity} /></dd>
+                    <dt>Tool Calls</dt><dd>{(evidence.tool_calls || []).length} eksekusi</dd>
+                  </dl>
+
+                  <div className="qa-evidence-box">
+                    <div className="row" style={{ justifyContent: 'space-between', marginBottom: 8 }}>
+                      <strong style={{ fontSize: 12 }}>Transkrip Sumber ({(evidence.messages || []).length} pesan)</strong>
+                      <span className="badge b-blue">{citedMessageIds.length} pesan ditandai sebagai bukti</span>
+                    </div>
+                    {!(evidence.messages || []).length ? (
+                      <Empty text="Tidak ada pesan percakapan sumber." />
+                    ) : (
+                      <div className="qa-msg-list">
+                        {evidence.messages.map((m) => {
+                          const checked = citedMessageIds.includes(m.message_id)
+                          return (
+                            <label key={m.message_id} className={`qa-msg-item ${checked ? 'is-cited' : ''}`}>
+                              <input type="checkbox" checked={checked} onChange={() => toggleMessageCitation(m.message_id)} />
+                              <div style={{ flex: 1, minWidth: 0 }}>
+                                <div style={{ fontSize: 11, color: 'var(--muted)' }}>
+                                  <strong>{m.author_type}</strong> ({m.author_id}) · <code>{m.message_id}</code> · {formatTs(m.occurred_at)}
+                                </div>
+                                <div style={{ fontSize: 12, marginTop: 2, whiteSpace: 'pre-wrap' }}>{m.content}</div>
+                              </div>
+                            </label>
+                          )
+                        })}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="form2">
+                    {QA_FIELDS.map((fld) => (
+                      <label key={fld}>{fld} (0–10)
+                        <input
+                          type="number"
+                          min={0}
+                          max={10}
+                          value={scores[fld]}
+                          disabled={Boolean(autoFail)}
+                          onChange={(ev) => setScores({ ...scores, [fld]: ev.target.value })}
+                        />
+                      </label>
+                    ))}
+                  </div>
+
+                  <label>Auto-Fail Trigger (skor otomatis menjadi 0)
+                    <select value={autoFail} onChange={(ev) => setAutoFail(ev.target.value)}>
+                      <option value="">— Tidak ada pelanggaran fatal —</option>
+                      {QA_AUTO_FAIL.map((o) => <option key={o} value={o}>{o}</option>)}
+                    </select>
+                  </label>
+
+                  <label>Catatan Bukti &amp; Evaluasi
+                    <textarea rows={2} value={reviewNotes} onChange={(ev) => setReviewNotes(ev.target.value)} placeholder="Ringkasan temuan berdasarkan pesan bukti yang ditandai..." />
+                  </label>
+                  <label>Referensi Tambahan Bukti (opsional)
+                    <input value={evidenceNote} onChange={(ev) => setEvidenceNote(ev.target.value)} placeholder="Contoh: pesan #2 tidak menyertakan sitasi sumber" />
+                  </label>
+
+                  <div className="row">
+                    <button type="button" className="btn primary" onClick={submitReview} disabled={busy === 'review'}>
+                      {busy === 'review' ? 'Menyimpan...' : 'Simpan Evaluasi QA'}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </Card>
+          </div>
+        </div>
+      )}
+
+      {activeTab === 'reviews' && (
+        <div className="split mt">
+          <Card title={`Riwayat Evaluasi QA (${reviews.length})`} sub="Klik 'Catat Temuan' pada review untuk menautkan tindak lanjut berbasis bukti.">
+            <div style={{ overflowX: 'auto' }}>
+              <table className="tbl">
+                <thead>
+                  <tr>
+                    <th>Review ID</th>
+                    <th>Kasus &amp; Percakapan</th>
+                    <th>Status</th>
+                    <th>Skor</th>
+                    <th>Bukti</th>
+                    <th>Aksi</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {reviews.map((r) => (
+                    <tr key={r.review_id}>
+                      <td style={{ fontFamily: 'var(--font-mono)', fontSize: 11 }}>{r.review_id}</td>
+                      <td>
+                        <div><strong>{r.customer_reference || r.item_id}</strong></div>
+                        <div style={{ fontSize: 11, color: 'var(--muted)' }}>{r.conversation_id || '—'} · oleh {r.reviewer_id}</div>
+                      </td>
+                      <td><StateBadge v={r.status} /></td>
+                      <td style={{ fontFamily: 'var(--font-mono)' }}>{r.total}/{r.max_total}</td>
+                      <td>{(r.evidence_refs?.message_ids || []).length} pesan</td>
+                      <td>
+                        <button
+                          type="button"
+                          className="btn sm"
+                          onClick={() => setFo('review_id')({ target: { value: r.review_id } })}
+                        >
+                          Catat Temuan
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {!reviews.length && <Empty text="Belum ada review QA yang tersimpan." />}
+            </div>
+          </Card>
+
+          <Card title="Catat Temuan QA (Findings)" sub="Temuan otomatis diarahkan ke agent-coach, knowledge-manager, atau root-cause-register.">
+            <div className="form">
+              <label>Review ID
+                <input value={fo.review_id} onChange={setFo('review_id')} placeholder="QAR-..." />
+              </label>
+              <div className="form2">
+                <label>Tipe Temuan
+                  <select value={fo.type} onChange={setFo('type')}>
+                    {QA_FINDING_TYPES.map((o) => <option key={o} value={o}>{o}</option>)}
+                  </select>
+                </label>
+                <label>Severity
+                  <select value={fo.severity} onChange={setFo('severity')}>
+                    {SEVERITIES.map((o) => <option key={o} value={o}>{o}</option>)}
+                  </select>
+                </label>
+              </div>
+              <label>Deskripsi Temuan (wajib)
+                <textarea value={fo.description} onChange={setFo('description')} rows={3} placeholder="Rincian ketidaksesuaian & rekomendasi perbaikan..." />
+              </label>
+              <div className="row">
+                <button type="button" className="btn primary" onClick={submitFinding} disabled={busy === 'finding'}>
+                  {busy === 'finding' ? 'Menyimpan...' : 'Daftarkan Temuan'}
+                </button>
+              </div>
+            </div>
+          </Card>
+        </div>
+      )}
+
+      {activeTab === 'findings' && (
+        <Card title={`Daftar Temuan & Tindak Lanjut (${findings.length})`} sub="Pantau status penyelesaian temuan QA per tenant." wide>
+          <div className="row" style={{ marginBottom: 12 }}>
+            {['ALL', 'OPEN', 'IN_PROGRESS', 'RESOLVED', 'CLOSED'].map((st) => (
+              <button
+                key={st}
+                type="button"
+                className={`approval-pill ${findingFilter === st ? 'active' : ''}`}
+                onClick={() => setFindingFilter(st)}
+              >
+                {st}
+              </button>
+            ))}
+          </div>
+          <div style={{ overflowX: 'auto' }}>
+            <table className="tbl">
+              <thead>
+                <tr>
+                  <th>Finding ID</th>
+                  <th>Tipe &amp; Tujuan</th>
+                  <th>Severity</th>
+                  <th>Deskripsi</th>
+                  <th>Status</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody>
+                {findings.map((f) => (
+                  <tr key={f.finding_id}>
+                    <td style={{ fontFamily: 'var(--font-mono)', fontSize: 11 }}>{f.finding_id}</td>
+                    <td>
+                      <div><strong>{f.type}</strong></div>
+                      <div style={{ fontSize: 11, color: 'var(--muted)' }}>→ {f.routed_to}</div>
+                    </td>
+                    <td><Sev v={f.severity} /></td>
+                    <td style={{ maxWidth: 320 }}>{f.description}</td>
+                    <td><StateBadge v={f.status} /></td>
+                    <td>
+                      <div className="row">
+                        {f.status === 'OPEN' && (
+                          <button type="button" className="btn sm" onClick={() => updateFindingStatus(f.finding_id, 'IN_PROGRESS')}>Proses</button>
+                        )}
+                        {f.status !== 'RESOLVED' && f.status !== 'CLOSED' && (
+                          <button type="button" className="btn sm primary" onClick={() => updateFindingStatus(f.finding_id, 'RESOLVED')}>Selesaikan</button>
+                        )}
+                        {f.status === 'RESOLVED' && (
+                          <button type="button" className="btn sm" onClick={() => updateFindingStatus(f.finding_id, 'CLOSED')}>Tutup</button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {!findings.length && <Empty text="Belum ada temuan QA untuk filter ini." />}
+          </div>
+        </Card>
+      )}
     </>
   )
 }

@@ -135,6 +135,7 @@ class HandoffRow(Base):
 class QaSampleRow(Base):
     __tablename__ = "qa_sample"
     sample_run_id: Mapped[str] = mapped_column(String(30), primary_key=True)
+    tenant_id: Mapped[str] = mapped_column(String(30), default="TNT-TEST", index=True)
     method: Mapped[str] = mapped_column(String(60), default="10pct_random+100pct_risk")
     seed: Mapped[int] = mapped_column(Integer, default=42)
     selected: Mapped[list] = mapped_column(JSON, default=list)
@@ -144,19 +145,26 @@ class QaReviewRow(Base):
     __tablename__ = "qa_review"
     review_id: Mapped[str] = mapped_column(String(30), primary_key=True)
     item_id: Mapped[str] = mapped_column(String(30), index=True)
+    conversation_id: Mapped[str | None] = mapped_column(String(30), nullable=True, index=True)
     reviewer_id: Mapped[str] = mapped_column(String(60))
+    status: Mapped[str] = mapped_column(String(20), default="COMPLETED", index=True)
     scores: Mapped[dict] = mapped_column(JSON, default=dict)
     total: Mapped[int] = mapped_column(Integer, default=0)
     auto_fail: Mapped[bool] = mapped_column(Boolean, default=False)
     auto_fail_criterion: Mapped[str | None] = mapped_column(String(60), nullable=True)
+    evidence_refs: Mapped[dict] = mapped_column(JSON, default=dict)
+    notes: Mapped[str] = mapped_column(Text, default="")
     created_at: Mapped[datetime.datetime] = mapped_column(DateTime(timezone=True), default=_ts)
 
 class QaFindingRow(Base):
     __tablename__ = "qa_finding"
     finding_id: Mapped[str] = mapped_column(String(30), primary_key=True)
     review_id: Mapped[str] = mapped_column(String(30), index=True)
+    conversation_id: Mapped[str | None] = mapped_column(String(30), nullable=True, index=True)
     type: Mapped[str] = mapped_column(String(40))  # knowledge_gap/process_defect/ai_defect/...
     severity: Mapped[str] = mapped_column(String(20), default="MEDIUM")
     description: Mapped[str] = mapped_column(Text, default="")
+    evidence_refs: Mapped[dict] = mapped_column(JSON, default=dict)
+    resolution_note: Mapped[str] = mapped_column(Text, default="")
     status: Mapped[str] = mapped_column(String(20), default="OPEN", index=True)
     created_at: Mapped[datetime.datetime] = mapped_column(DateTime(timezone=True), default=_ts)

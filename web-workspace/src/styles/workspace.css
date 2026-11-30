@@ -432,6 +432,42 @@ code.hash { display: block; overflow-wrap: anywhere; padding: 7px 9px; border: 1
   flex-wrap: wrap;
 }
 
+/* Unit 12 QA Evidence Provenance Viewer */
+.qa-evidence-box {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface-alt);
+}
+.qa-msg-list {
+  display: grid;
+  gap: 8px;
+  max-height: 260px;
+  overflow-y: auto;
+}
+.qa-msg-item {
+  display: flex !important;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  cursor: pointer;
+  font-weight: 400 !important;
+}
+.qa-msg-item input[type="checkbox"] {
+  width: 16px;
+  min-height: 16px;
+  margin-top: 2px;
+  flex: none;
+  accent-color: var(--electric-blue);
+}
+.qa-msg-item.is-cited {
+  border-color: var(--electric-blue);
+  background: var(--brand-soft);
+}
+
 @media (max-width: 1160px) {
   .customer-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
