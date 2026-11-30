@@ -61,7 +61,7 @@ class SlaEventRow(Base):
     sla_id: Mapped[str] = mapped_column(String(30), index=True)
     type: Mapped[str] = mapped_column(String(20), index=True)  # AT_RISK/BREACHED/MET/...
     occurred_at: Mapped[datetime.datetime] = mapped_column(DateTime(timezone=True), default=_ts)
-    computed_from: Mapped[str] = mapped_column(String(30), default="")  # unik (sla_id,type,computed_from) dijaga di service
+    computed_from: Mapped[str] = mapped_column(String(64), default="")  # unik (sla_id,type,computed_from) dijaga di service
     reason_code: Mapped[str | None] = mapped_column(String(60), nullable=True)
 
 class CrmOutboxRow(Base):

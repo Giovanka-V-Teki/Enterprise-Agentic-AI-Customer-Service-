@@ -28,7 +28,7 @@ def tick(db: Session, now: datetime.datetime | None = None, corr: str = "COR-TIC
         # AT_RISK pada 80%
         if pct >= 0.8 and not _has(db, rec.sla_id, "AT_RISK"):
             db.add(SlaEventRow(sla_event_id=new_id("sla"), sla_id=rec.sla_id, type="AT_RISK",
-                               occurred_at=now, computed_from=rec.resolution_due_at.isoformat(), reason_code="PCT_80"))
+                               occurred_at=now, computed_from=reso_due.isoformat(timespec="seconds"), reason_code="PCT_80"))
             rec.state = "AT_RISK"
             fired["at_risk"] += 1
             audit_svc.emit(rec.tenant_id, corr, "SYSTEM", "sla-engine", "sla.at_risk",
@@ -36,7 +36,7 @@ def tick(db: Session, now: datetime.datetime | None = None, corr: str = "COR-TIC
         # BREACHED pada 100% + eskalasi satu tingkat otomatis
         if now >= reso_due and not _has(db, rec.sla_id, "BREACHED"):
             db.add(SlaEventRow(sla_event_id=new_id("sla"), sla_id=rec.sla_id, type="BREACHED",
-                               occurred_at=now, computed_from=rec.resolution_due_at.isoformat(), reason_code="OVERDUE"))
+                               occurred_at=now, computed_from=reso_due.isoformat(timespec="seconds"), reason_code="OVERDUE"))
             rec.state = "BREACHED"
             fired["breached"] += 1
             eid = new_id("escalation")
