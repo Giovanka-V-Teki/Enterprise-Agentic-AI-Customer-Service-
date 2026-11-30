@@ -50,6 +50,7 @@ if cors_origins:
 
 # TRD §14.2: create_all untuk skeleton; Alembic single-head untuk migrasi benaran (lihat alembic/)
 Base.metadata.create_all(bind=engine)
+ApSvc.ensure_approval_execution_columns(engine)
 register_a(app)
 app.include_router(email_router)
 
@@ -202,11 +203,27 @@ async def approval_request(body: dict, request: Request, ctx=Depends(require_per
 
 @app.post("/v1/approvals/{aid}/decide")
 async def approval_decide(aid: str, body: dict, request: Request,
-                          ctx=Depends(require_perm("tool.invoke_write_sensitive"))):
+                          ctx=Depends(require_human_perm("tool.invoke_write_sensitive"))):
     db = SessionLocal()
     try:
         return ApSvc.decide(db, aid, body["decision"], body.get("comment", ""),
                             ctx, request.state.correlation_id)
+    finally:
+        db.close()
+
+
+@app.post("/v1/approvals/{aid}/execute")
+async def approval_execute(aid: str, body: dict, request: Request,
+                           ctx=Depends(require_human_perm("tool.invoke_write_sensitive"))):
+    db = SessionLocal()
+    try:
+        if "arguments" not in body or not isinstance(body.get("arguments"), dict):
+            raise AppError("E_VALIDATION", "arguments object is required for verified execution",
+                           customer_message_id="APPROVAL.ARGS_REQUIRED")
+        return ApSvc.execute_approval(
+            db, aid, body["arguments"], ctx, request.state.correlation_id,
+            expected_hash=body.get("expected_arguments_hash"),
+        )
     finally:
         db.close()
 
@@ -286,8 +303,18 @@ async def approvals_detail(aid: str, ctx=Depends(require_perm("case.update"))):
     _ = ctx
     db = SessionLocal()
     try:
-        a = ApSvc.get_approval(db, aid, ctx["tenant_id"])
+        a = ApSvc.get_approval(db, aid, ctx["tenant_id"], include_audit=True)
         return {**a, "note": "argumen persis yang akan dieksekusi + hash — bandingkan sebelum setujui (BR-ORC-07)"}
+    finally:
+        db.close()
+
+
+@app.get("/v1/approvals/{aid}/audit")
+async def approvals_audit(aid: str, ctx=Depends(require_perm("case.update"))):
+    db = SessionLocal()
+    try:
+        ApSvc.get_approval(db, aid, ctx["tenant_id"])
+        return {"approval_id": aid, "events": audit_svc.for_object("approval", aid, ctx["tenant_id"])}
     finally:
         db.close()
 

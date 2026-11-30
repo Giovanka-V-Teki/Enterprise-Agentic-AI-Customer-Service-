@@ -41,3 +41,14 @@ def card_block(last4: str, action: str, corr: str) -> dict:
     fp = _failpoint("card_status_update", corr)
     CARDS[last4] = {"status": "TEMP_BLOCKED"}
     return {"card_last4": last4, "status": "TEMP_BLOCKED"}
+
+
+def card_limit_update(last4: str, daily_limit: int, corr: str) -> dict:
+    if not isinstance(daily_limit, (int, float)) or isinstance(daily_limit, bool) or daily_limit <= 0 or daily_limit > 500_000_000:
+        raise AppError("E_VALIDATION", "daily_limit out of allowed range", customer_message_id="CARD.LIMIT_INVALID")
+    fp = _failpoint("card_limit_update", corr)
+    if isinstance(fp, dict):
+        return {"card_last4": str(last4), "daily_limit": int(daily_limit), "status": "UPDATED"}
+    card = CARDS.setdefault(str(last4), {"status": "ACTIVE"})
+    card["daily_limit"] = int(daily_limit)
+    return {"card_last4": str(last4), "daily_limit": int(daily_limit), "status": "UPDATED"}

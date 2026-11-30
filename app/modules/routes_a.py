@@ -904,6 +904,9 @@ def register(app):
 
     @app.post("/v1/tools/invoke")
     async def tool_invoke(body: dict, request: Request, ctx=Depends(require_perm("tool.invoke"))):
+        from datetime import datetime, timezone
+        from . import approvals as ApSvc
+
         db = SessionLocal()
         try:
             tool, args = body["tool_name"], body.get("arguments", {})
@@ -913,23 +916,70 @@ def register(app):
             sess = db.query(ChannelSessionRow).filter_by(conversation_id=conv).order_by(ChannelSessionRow.started_at.desc()).first()
             al = sess.assurance_level if sess else "AL0"
             dec = Gw.evaluate(tool, args, al, ctx, request.state.correlation_id, conv)
-            if dec["decision"] != "ALLOW":
+            approval_id = body.get("approval_id")
+            approval_row = None
+            if dec["decision"] == "ALLOW_WITH_APPROVAL":
+                if not approval_id:
+                    return {"decision": dec, "executed": False, "approval_required": True}
+                approval_row = ApSvc.check_hash_for_execution(
+                    db, approval_id, args, tenant_id=ctx["tenant_id"], expected_tool_name=tool
+                )
+            elif dec["decision"] != "ALLOW":
                 return {"decision": dec, "executed": False}
-            hit = Gw.idem_lookup(conv, tool, args)
+            elif approval_id:
+                approval_row = ApSvc.check_hash_for_execution(
+                    db, approval_id, args, tenant_id=ctx["tenant_id"], expected_tool_name=tool
+                )
+
+            hit = None if approval_row else Gw.idem_lookup(conv, tool, args)
             if hit:
                 Gw.record_call(conv, tool, args, "REPLAYED", request.state.correlation_id, dec["policy_decision_id"])
                 return {"decision": dec, "executed": True, "replayed": True, "result": hit}
+            try:
+                if tool == "customer_profile_lookup":
+                    res = Sim.profile_lookup(args.get("customer_id", "?"), request.state.correlation_id)
+                elif tool == "account_lookup":
+                    res = Sim.account_lookup(args.get("ref", ""), request.state.correlation_id)
+                elif tool == "transaction_lookup":
+                    res = Sim.transaction_lookup(args.get("ref", ""), request.state.correlation_id)
+                elif tool == "card_status_update":
+                    res = Sim.card_block(args.get("last4", "4821"), args.get("action", "TEMP_BLOCK"), request.state.correlation_id)
+                elif tool == "card_limit_update":
+                    res = Sim.card_limit_update(args.get("last4", "4821"), args.get("daily_limit", 0), request.state.correlation_id)
+                else:
+                    res = {"ok": True}
+            except Exception as exc:
+                err_code = exc.error_code if isinstance(exc, AppError) else "E_UPSTREAM"
+                Gw.record_call(conv, tool, args, "FAILED", request.state.correlation_id, dec["policy_decision_id"], err=err_code)
+                if approval_row is not None:
+                    approval_row.execution_status = "FAILED"
+                    approval_row.executed_by = ctx["actor_id"]
+                    approval_row.executed_at = datetime.now(timezone.utc)
+                    approval_row.execution_error = str(exc)
+                    approval_row.execution_correlation_id = request.state.correlation_id
+                    db.commit()
+                    audit_svc.emit(
+                        ctx["tenant_id"], request.state.correlation_id, ctx["actor_type"], ctx["actor_id"],
+                        "approval.execution_failed", "approval", approval_row.approval_id, "tool-gateway",
+                        conversation_id=conv, approval_id=approval_row.approval_id,
+                        result="FAILED", error_code=err_code,
+                    )
+                raise
             Gw.record_call(conv, tool, args, "SUCCESS", request.state.correlation_id, dec["policy_decision_id"])
-            if tool == "customer_profile_lookup":
-                res = Sim.profile_lookup(args.get("customer_id", "?"), request.state.correlation_id)
-            elif tool == "account_lookup":
-                res = Sim.account_lookup(args.get("ref", ""), request.state.correlation_id)
-            elif tool == "transaction_lookup":
-                res = Sim.transaction_lookup(args.get("ref", ""), request.state.correlation_id)
-            elif tool == "card_status_update":
-                res = Sim.card_block(args.get("last4", "4821"), args.get("action", "TEMP_BLOCK"), request.state.correlation_id)
-            else:
-                res = {"ok": True}
+            if approval_row is not None:
+                approval_row.execution_status = "EXECUTED"
+                approval_row.executed_by = ctx["actor_id"]
+                approval_row.executed_at = datetime.now(timezone.utc)
+                approval_row.execution_result = res
+                approval_row.execution_error = None
+                approval_row.execution_correlation_id = request.state.correlation_id
+                db.commit()
+                audit_svc.emit(
+                    ctx["tenant_id"], request.state.correlation_id, ctx["actor_type"], ctx["actor_id"],
+                    "approval.executed", "approval", approval_row.approval_id, "tool-gateway",
+                    conversation_id=conv, approval_id=approval_row.approval_id,
+                    result="OK",
+                )
             Gw.idem_store(conv, tool, args, res)
             return {"decision": dec, "executed": True, "result": res}
         finally:
