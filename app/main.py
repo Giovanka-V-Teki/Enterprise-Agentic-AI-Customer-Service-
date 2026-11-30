@@ -51,6 +51,7 @@ if cors_origins:
 # TRD §14.2: create_all untuk skeleton; Alembic single-head untuk migrasi benaran (lihat alembic/)
 Base.metadata.create_all(bind=engine)
 ApSvc.ensure_approval_execution_columns(engine)
+QaDb.ensure_qa_provenance_columns(engine)
 register_a(app)
 app.include_router(email_router)
 
@@ -318,41 +319,117 @@ async def approvals_audit(aid: str, ctx=Depends(require_perm("case.update"))):
     finally:
         db.close()
 
-@app.post("/v1/qa/sample")
-async def qa_sample(body: dict, request: Request, ctx=Depends(require_perm("qa.review"))):
-    _ = ctx
+@app.get("/v1/qa/summary")
+async def qa_summary(ctx=Depends(require_perm("qa.review"))):
     db = SessionLocal()
     try:
-        return QaDb.draw_sample_db(db, seed=int(body.get("seed", 42)), corr=request.state.correlation_id,
-                                   tenant_id=ctx["tenant_id"])
+        return QaDb.summary_db(db, ctx["tenant_id"])
+    finally:
+        db.close()
+
+@app.get("/v1/qa/queue")
+async def qa_queue(ctx=Depends(require_human_perm("qa.review"))):
+    db = SessionLocal()
+    try:
+        return {"items": QaDb.list_qa_queue_db(db, ctx["tenant_id"])}
+    finally:
+        db.close()
+
+@app.get("/v1/qa/items/{case_id}/evidence")
+async def qa_item_evidence(case_id: str, ctx=Depends(require_human_perm("qa.review"))):
+    db = SessionLocal()
+    try:
+        return QaDb.get_item_evidence_db(db, case_id, ctx["tenant_id"])
+    finally:
+        db.close()
+
+@app.get("/v1/qa/samples")
+async def qa_samples_list(ctx=Depends(require_human_perm("qa.review"))):
+    db = SessionLocal()
+    try:
+        return {"items": QaDb.list_samples_db(db, ctx["tenant_id"])}
+    finally:
+        db.close()
+
+@app.post("/v1/qa/sample")
+async def qa_sample(body: dict, request: Request, ctx=Depends(require_human_perm("qa.review"))):
+    db = SessionLocal()
+    try:
+        return QaDb.draw_sample_db(
+            db,
+            seed=int(body.get("seed", 42)),
+            corr=request.state.correlation_id,
+            tenant_id=ctx["tenant_id"],
+            actor_id=ctx["actor_id"],
+            actor_type=ctx["actor_type"],
+        )
+    finally:
+        db.close()
+
+@app.get("/v1/qa/reviews")
+async def qa_reviews_list(status: str | None = None, ctx=Depends(require_human_perm("qa.review"))):
+    db = SessionLocal()
+    try:
+        return {"items": QaDb.list_reviews_db(db, ctx["tenant_id"], status)}
     finally:
         db.close()
 
 @app.post("/v1/qa/reviews")
-async def qa_review(body: dict, request: Request, ctx=Depends(require_perm("qa.review"))):
+async def qa_review(body: dict, request: Request, ctx=Depends(require_human_perm("qa.review"))):
     db = SessionLocal()
     try:
-        if not db.query(_models.CaseRow).filter_by(case_id=body["item_id"], tenant_id=ctx["tenant_id"]).first():
-            raise AppError("E_NOT_FOUND", "case not found", customer_message_id="CASE.NOT_FOUND")
-        return QaDb.score_db(db, body["item_id"], body.get("scores", {}),
-                             ctx["actor_id"], request.state.correlation_id,
-                             auto_fail=body.get("auto_fail"))
+        return QaDb.score_db(
+            db,
+            body["item_id"],
+            body.get("scores", {}),
+            ctx["actor_id"],
+            request.state.correlation_id,
+            auto_fail=body.get("auto_fail"),
+            tenant_id=ctx["tenant_id"],
+            evidence_refs=body.get("evidence_refs"),
+            notes=body.get("notes", ""),
+        )
+    finally:
+        db.close()
+
+@app.get("/v1/qa/findings")
+async def qa_findings_list(status: str | None = None, ctx=Depends(require_human_perm("qa.review"))):
+    db = SessionLocal()
+    try:
+        return {"items": QaDb.list_findings_db(db, ctx["tenant_id"], status)}
     finally:
         db.close()
 
 @app.post("/v1/qa/findings")
-async def qa_finding(body: dict, request: Request, ctx=Depends(require_perm("qa.review"))):
+async def qa_finding(body: dict, request: Request, ctx=Depends(require_human_perm("qa.review"))):
     db = SessionLocal()
     try:
-        from .modules.models import QaReviewRow
-        review = db.query(QaReviewRow).filter_by(review_id=body["review_id"]).first()
-        case = db.query(_models.CaseRow).filter_by(case_id=review.item_id, tenant_id=ctx["tenant_id"]).first() if review else None
-        if not case:
-            raise AppError("E_NOT_FOUND", "review not found", customer_message_id="QA.NOT_FOUND")
-        return QaDb.add_finding_db(db, body["review_id"], body["type"],
-                                   body.get("severity", "MEDIUM"),
-                                   body.get("description", ""),
-                                   request.state.correlation_id, ctx)
+        return QaDb.add_finding_db(
+            db,
+            body["review_id"],
+            body["type"],
+            body.get("severity", "MEDIUM"),
+            body.get("description", ""),
+            request.state.correlation_id,
+            ctx,
+            evidence_refs=body.get("evidence_refs"),
+        )
+    finally:
+        db.close()
+
+@app.patch("/v1/qa/findings/{finding_id}")
+async def qa_finding_update(finding_id: str, body: dict, request: Request,
+                            ctx=Depends(require_human_perm("qa.review"))):
+    db = SessionLocal()
+    try:
+        return QaDb.update_finding_db(
+            db,
+            finding_id,
+            body.get("status", ""),
+            body.get("resolution_note", ""),
+            request.state.correlation_id,
+            ctx,
+        )
     finally:
         db.close()
 

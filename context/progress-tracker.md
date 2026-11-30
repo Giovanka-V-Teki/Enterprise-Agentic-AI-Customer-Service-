@@ -67,6 +67,12 @@ Complete and verify the customer conversation journey; production identity remai
   4. Frontend Manager Workspace (`web-workspace/src/pages/workspace/KnowledgeManager.jsx`, `web-workspace/src/styles/knowledge.css`): Added 3 workspace tabs (**Dokumen Unggahan** with archive/restore + audit trail, **Artikel & Siklus Versi** with role-aware `knowledge_manager` controls, and **Uji Retrieval & Sitasi**).
   5. Verified Test Suites: `tests/test_unit11_knowledge_lifecycle.py` (6/6 passed), `tests/test_knowledge_documents.py` (36/36 passed across runs), `tests/test_a_skeleton.py` (11/11 passed), `tests/test_agent_graph.py` (4/4 passed), `tests/test_customer_complaints.py` (2/2 passed), `tests/test_security_auth.py` (9/9 passed), Vite production build (58 modules), and `npm run test:workspace` (9/9 passed including `tests/knowledge-lifecycle.test.js`).
 
+- Completed Unit 12: QA Review Workspace & Evaluation Provenance (`context/specs/12-qa-review-workspace-provenance.md`):
+  1. Provenance Schema & Migration (`app/modules/models.py`, `alembic/versions/0005_qa_provenance.py`, `app/modules/qa_db.py`): Added `tenant_id` on `QaSampleRow`, `conversation_id`/`status`/`evidence_refs`/`notes` on `QaReviewRow`, and `conversation_id`/`evidence_refs`/`resolution_note` on `QaFindingRow`, plus idempotent startup helper `QaDb.ensure_qa_provenance_columns(engine)`.
+  2. QA Workbench APIs (`app/modules/qa_db.py`, `app/main.py`): Added `GET /v1/qa/summary`, `GET /v1/qa/queue`, `GET /v1/qa/items/{case_id}/evidence`, `GET /v1/qa/samples`, `GET /v1/qa/reviews`, `GET /v1/qa/findings`, and `PATCH /v1/qa/findings/{finding_id}` restricted to human `qa_analyst` (`require_human_perm("qa.review")`). Enforced source-conversation message/tool citation validation (`QA.EVIDENCE_INVALID`), rejected empty fabricated scores, fixed tenant-scoped audit emissions, and exposed explicit metric definitions & denominators (`coverage_ratio`, `eligible_cases`, `n`, `avg_total`).
+  3. Frontend QA Workbench (`web-workspace/src/pages/workspace/QA.jsx`, `web-workspace/src/styles/workspace.css`): Upgraded to a 3-tab evidence-focused workbench (Antrean & Evaluasi Bukti with clickable source transcript message citations, Riwayat Review with inline finding creation, and Temuan & Tindak Lanjut with status progression) plus real metrics KPI strip and formula definitions.
+  4. Verified Test Suites: `tests/test_unit12_qa_workspace.py` (3/3 passed), `tests/test_agent_graph.py` (4/4 passed), `tests/test_customer_complaints.py` (2/2 passed), `tests/test_security_auth.py` (9/9 passed), Vite production build (58 modules), and `npm run test:workspace` (11/11 passed including `tests/qa-workspace.test.js`).
+
 ## Current status
 
 - Unit 03 completed and verified per `context/specs/03-role-navigation-shell.md`.
@@ -76,13 +82,14 @@ Complete and verify the customer conversation journey; production identity remai
 - Unit 09 Supervisor & Complaint Officer Operations completed and verified.
 - Unit 10 Approval Workflow UI & Durable Execution Boundary completed and verified.
 - Unit 11 Knowledge Lifecycle & Manager Workspace completed and verified (lexical retrieval preserved pending TRD vector/embedding approval).
+- Unit 12 QA Review Workspace & Evaluation Provenance completed and verified.
 - Unit 18 Email Channel & Canonical Conversation Envelope implemented via PR #16.
 
 ## Next tasks
 
-1. Unit 12: QA Review Workspace & Evaluation Provenance.
-2. Unit 13: Management Metrics & Reporting.
-3. Unit 14: Administration & Audit Workspace (`/admin`).
+1. Unit 13: Management Metrics & Reporting.
+2. Unit 14: Administration & Audit Workspace (`/admin`).
+3. Unit 15: Durable Integrations, Storage & Background Workers.
 
 ## Open questions
 
