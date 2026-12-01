@@ -220,6 +220,8 @@ Completed implementation: `context/specs/16-startup-migration-observability.md`.
 - **Verification:** Execute approved CI and release checklist against a clean environment.
 - **Risks/open decisions:** Browser tooling, CI platform, and supported browser matrix.
 
+Completed implementation: `context/specs/17-e2e-accessibility-release-verification.md`. Added cross-role 8-role E2E and security matrix (`tests/test_unit17_e2e_release.py`), frontend zero-placeholder route and responsive/accessibility verification (`web-workspace/tests/release-accessibility.test.js`), repeatable release runner (`scripts/verify_release.py`), and `context/release-checklist.md`. All 18 build-plan units are now complete.
+
 ## Unit 18 — Email channel and canonical conversation envelope
 
 Active specification: `context/specs/18-email-channel-omnichannel.md`. Adds a protected Mailpit-compatible inbound adapter, tenant-scoped verified sender bindings, per-email-session assurance, LangGraph invocation, SMTP replies, and a staff inbox/simulator. The existing React/Vite JavaScript and CSS conventions are retained. Attachments are metadata-only until quarantine/scanning/storage is approved.
