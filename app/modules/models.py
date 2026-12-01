@@ -168,3 +168,35 @@ class QaFindingRow(Base):
     resolution_note: Mapped[str] = mapped_column(Text, default="")
     status: Mapped[str] = mapped_column(String(20), default="OPEN", index=True)
     created_at: Mapped[datetime.datetime] = mapped_column(DateTime(timezone=True), default=_ts)
+
+
+class NotificationDeliveryRow(Base):
+    """Unit 15: durable, idempotent notification delivery record (no fake-success)."""
+    __tablename__ = "notification_delivery"
+    notification_id: Mapped[str] = mapped_column(String(30), primary_key=True)
+    tenant_id: Mapped[str] = mapped_column(String(30), default="TNT-TEST", index=True)
+    idempotency_key: Mapped[str | None] = mapped_column(String(80), nullable=True, index=True)
+    channel: Mapped[str] = mapped_column(String(40), index=True)
+    target: Mapped[str] = mapped_column(String(160), default="")
+    subject: Mapped[str] = mapped_column(String(200), default="")
+    body: Mapped[str] = mapped_column(Text, default="")
+    state: Mapped[str] = mapped_column(String(30), default="FAILED", index=True)  # SENT / FAILED / UNSUPPORTED_CHANNEL
+    provider: Mapped[str] = mapped_column(String(40), default="smtp")
+    attempts: Mapped[int] = mapped_column(Integer, default=1)
+    last_error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime.datetime] = mapped_column(DateTime(timezone=True), default=_ts)
+    sent_at: Mapped[datetime.datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class WorkerRunRow(Base):
+    """Unit 15: observable execution history for background SLA & outbox workers."""
+    __tablename__ = "worker_run"
+    run_id: Mapped[str] = mapped_column(String(30), primary_key=True)
+    tenant_id: Mapped[str] = mapped_column(String(30), default="TNT-TEST", index=True)
+    worker_name: Mapped[str] = mapped_column(String(40), index=True)  # sla_tick / outbox_drain
+    status: Mapped[str] = mapped_column(String(20), default="OK", index=True)  # OK / FAILED
+    correlation_id: Mapped[str] = mapped_column(String(40), default="")
+    summary: Mapped[dict] = mapped_column(JSON, default=dict)
+    error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    started_at: Mapped[datetime.datetime] = mapped_column(DateTime(timezone=True), default=_ts)
+    finished_at: Mapped[datetime.datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
