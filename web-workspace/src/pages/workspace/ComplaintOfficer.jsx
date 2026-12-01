@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import { req, SEVERITIES } from '../../api.js'
-import { Card, Err, Empty, Json, Sev, StateBadge } from '../../shared/ui.jsx'
+import { Card, Err, Empty, Json, RefreshBtn, Sev, StateBadge } from '../../shared/ui.jsx'
 import { useForm } from '../../shared/useForm.js'
 
 export function ComplaintOfficer({ role }) {
@@ -94,9 +94,7 @@ export function ComplaintOfficer({ role }) {
             Investigasi klaim sengketa nasabah, evaluasi berkas bukti transaksi, dan eksekusi resolusi pengaduan resmi.
           </p>
         </div>
-        <button className="btn sm" onClick={loadData} disabled={loading}>
-          {loading ? 'Memuat...' : '↻ Segarkan Data'}
-        </button>
+        <RefreshBtn onRefresh={loadData} label="Segarkan Data" disabled={loading} />
       </div>
 
       <Err e={e} onClose={() => setE(null)} />

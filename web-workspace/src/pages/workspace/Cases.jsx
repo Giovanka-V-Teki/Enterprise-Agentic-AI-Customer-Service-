@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import { req, CLOSURE_ITEMS, SEVERITIES } from '../../api.js'
 import { navigate } from '../../shared/navigation.js'
-import { Card, Err, Empty, Json, Sev, StateBadge } from '../../shared/ui.jsx'
+import { Card, Err, Empty, Json, RefreshBtn, Sev, StateBadge } from '../../shared/ui.jsx'
 import { useForm } from '../../shared/useForm.js'
 
 export function Cases({ role }) {
@@ -120,9 +120,7 @@ export function Cases({ role }) {
               Form Pembuatan & Penutupan
             </button>
           </div>
-          <button className="btn sm" type="button" onClick={() => loadLists()} disabled={loadingList}>
-            {loadingList ? 'Memuat...' : 'Segarkan Data'}
-          </button>
+          <RefreshBtn onRefresh={() => loadLists()} label="Segarkan Data" disabled={loadingList} />
         </div>
 
         {activeTab === 'tickets' && (

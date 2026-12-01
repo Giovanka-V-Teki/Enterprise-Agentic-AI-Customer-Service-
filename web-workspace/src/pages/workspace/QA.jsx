@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import { ApiError, QA_AUTO_FAIL, QA_FIELDS, QA_FINDING_TYPES, SEVERITIES, req } from '../../api.js'
 import { useForm } from '../../shared/useForm.js'
-import { Card, Empty, Err, Sev, StateBadge } from '../../shared/ui.jsx'
+import { Card, Empty, Err, RefreshBtn, Sev, StateBadge } from '../../shared/ui.jsx'
 
 const DEFAULT_SCORES = {
   identitas: 8,
@@ -250,7 +250,7 @@ export default function QA({ role }) {
           <button type="button" className="btn sm primary" onClick={drawSample} disabled={busy === 'sample'} title="Tarik Sampel (BR-QA-01): 10% acak + 100% risiko tinggi">
             {busy === 'sample' ? 'Menarik...' : 'Tarik Sampel Acak'}
           </button>
-          <button type="button" className="btn sm" onClick={loadWorkspace}>Muat Ulang</button>
+          <RefreshBtn onRefresh={loadWorkspace} label="Muat Ulang" />
         </div>
       </div>
 

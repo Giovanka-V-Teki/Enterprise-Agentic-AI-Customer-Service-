@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { req, ApiError } from '../../api.js'
-import { Card, Err, Empty } from '../../shared/ui.jsx'
+import { Card, Err, Empty, RefreshBtn } from '../../shared/ui.jsx'
 
 export function KnowledgeManager({ role }) {
   const [documents, setDocuments] = useState([])
@@ -896,9 +896,7 @@ export function KnowledgeManager({ role }) {
                       <h3 className="km-card-title">Daftar Artikel Pengetahuan ({articles.length})</h3>
                       <p className="km-card-sub">Klik artikel untuk meninjau versi immutable, transisi status, dan riwayat audit.</p>
                     </div>
-                    <button type="button" className="btn sm" onClick={loadArticles} disabled={articlesLoading}>
-                      {articlesLoading ? 'Memuat...' : '↻ Muat Ulang'}
-                    </button>
+                    <RefreshBtn onRefresh={loadArticles} label="Muat Ulang" disabled={articlesLoading} />
                   </div>
                   <div className="km-filter-pills" style={{ marginBottom: 12 }}>
                     {['all', 'DRAFT', 'IN_REVIEW', 'PUBLISHED', 'ARCHIVED', 'EXPIRED'].map((st) => (
@@ -1273,9 +1271,7 @@ export function KnowledgeManager({ role }) {
                 <h3 className="km-card-title">Katalog Dokumen Pengetahuan ({filteredDocs.length} dari {documents.length})</h3>
                 <p className="km-card-sub">Seluruh materi yang berstatus Siap digunakan oleh AI Customer Service dalam proses knowledge retrieval.</p>
               </div>
-              <button className="btn sm" onClick={load} disabled={loading}>
-                {loading ? 'Menyinkronkan...' : '↻ Muat Ulang'}
-              </button>
+              <RefreshBtn onRefresh={load} label="Muat Ulang" loadingLabel="Menyinkronkan..." disabled={loading} />
             </div>
 
             {/* Filter & Live Search Controls */}

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import { req } from '../../api.js'
-import { Card, Empty, Err, Json } from '../../shared/ui.jsx'
+import { Card, Empty, Err, Json, RefreshBtn } from '../../shared/ui.jsx'
 
 function fmtTs(iso) {
   if (!iso) return '—'
@@ -120,9 +120,14 @@ export default function Audit({ role }) {
             <button type="button" className="btn primary" onClick={() => openTrail(corr)} disabled={busy === 'trail'}>
               {busy === 'trail' ? 'Melacak...' : 'Lacak Jejak Audit'}
             </button>
-            <button type="button" className="btn" onClick={loadRecent} disabled={busy === 'recent'}>
-              {busy === 'recent' ? 'Memverifikasi...' : 'Verifikasi Hash-Chain & Muat Ulang'}
-            </button>
+            <RefreshBtn
+              onRefresh={loadRecent}
+              label="Verifikasi Hash-Chain & Muat Ulang"
+              loadingLabel="Memverifikasi..."
+              doneLabel="Terverifikasi & Diperbarui"
+              className="btn"
+              disabled={busy === 'recent'}
+            />
           </div>
         </div>
       </Card>

@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react'
 import { useEmailChannel } from '../../hooks/useEmailChannel.js'
+import { RefreshBtn } from '../../shared/ui.jsx'
 import StepUpModal from './StepUpModal.jsx'
 
 function bytesToBase64(file) {
@@ -44,7 +45,7 @@ export default function EmailChannelView() {
     </header>
     <div className="email-channel-grid">
       <aside className="email-thread-list" aria-label="Email conversations">
-        <div className="email-panel-heading"><div><span className="email-eyebrow">INBOX</span><h3>Recent threads</h3></div><button type="button" className="email-refresh" onClick={() => channel.refreshThreads()} aria-label="Refresh inbox">↻</button></div>
+        <div className="email-panel-heading"><div><span className="email-eyebrow">INBOX</span><h3>Recent threads</h3></div><RefreshBtn onRefresh={() => channel.refreshThreads()} label="Muat Ulang" aria-label="Refresh inbox" /></div>
         {channel.threads.length ? channel.threads.map((thread) => <button type="button" key={thread.conversation_id} className={`email-thread-item${channel.activeThread?.conversation_id === thread.conversation_id ? ' is-selected' : ''}`} onClick={() => channel.openThread(thread.conversation_id)}>
           <span className="email-thread-icon" aria-hidden="true">@</span><span><strong>{thread.conversation_id}</strong><small>{new Date(thread.last_activity_at).toLocaleString()}</small></span><span className="email-channel-badge">EMAIL</span>
         </button>) : <p className="email-empty">New email conversations will appear here.</p>}
