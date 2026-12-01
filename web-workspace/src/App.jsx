@@ -21,6 +21,7 @@ import QA from './pages/workspace/QA.jsx'
 import Analytics from './pages/workspace/Analytics.jsx'
 import SLA from './pages/workspace/SLA.jsx'
 import Audit from './pages/workspace/Audit.jsx'
+import Admin from './pages/workspace/Admin.jsx'
 import KnowledgeManager from './pages/workspace/KnowledgeManager.jsx'
 import ComplaintOfficer from './pages/workspace/ComplaintOfficer.jsx'
 import EmailChannelView from './pages/workspace/EmailChannelView.jsx'
@@ -41,6 +42,7 @@ const PAGE_COMPONENTS = {
   analytics: Analytics,
   sla: SLA,
   audit: Audit,
+  admin: Admin,
   knowledge: KnowledgeManager,
   complaints: ComplaintOfficer,
   email: EmailChannelView,

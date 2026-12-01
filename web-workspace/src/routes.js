@@ -31,5 +31,5 @@ export const ROUTES = {
   '/knowledge': { title: 'Knowledge Base Manager', audience: KNOWLEDGE_WORKSPACE_ROLES, page: 'knowledge' },
   '/qa': { title: 'QA Review & Quality Assurance', audience: 'qa_analyst', page: 'qa' },
   '/management': { title: 'Executive Analytics & Performance', audience: 'management', page: 'analytics' },
-  '/admin': { title: 'System Administration', audience: 'admin', unit: '14' },
+  '/admin': { title: 'System Administration', audience: 'admin', page: 'admin' },
 }

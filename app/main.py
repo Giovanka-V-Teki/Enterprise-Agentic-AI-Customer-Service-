@@ -22,6 +22,7 @@ from .modules import qa as QaSvc
 from .modules import qa_db as QaDb
 from .modules import analytics_copilot as AnaSvc
 from .modules import analytics_db as AnaDb
+from .modules import admin_service as AdminSvc
 from .modules import store as Store
 from .modules import outbox as Outbox
 from .modules import queue as QueueSvc
@@ -511,6 +512,66 @@ async def audit_trail(correlation_id: str, reason: str, ctx=Depends(require_perm
     audit_svc.emit(ctx["tenant_id"], correlation_id, ctx["actor_type"], ctx["actor_id"],
                    "audit.trail_read", "audit_trail", correlation_id, "audit-api", reason=reason.strip())
     return {"trail": audit_svc.trail(correlation_id, ctx["tenant_id"])}
+
+@app.get("/v1/audit/recent")
+async def audit_recent(limit: int = 50, action: str | None = None, ctx=Depends(require_perm("audit.read"))):
+    items = audit_svc.recent(ctx["tenant_id"], limit=limit, action=action)
+    return {"items": items, "count": len(items)}
+
+@app.get("/v1/audit/verify")
+async def audit_verify(ctx=Depends(require_perm("audit.read"))):
+    valid, broken_id = audit_svc.verify_chain(ctx["tenant_id"])
+    return {"tenant_id": ctx["tenant_id"], "valid": valid, "broken_audit_id": broken_id}
+
+# ---- Unit 14: Administration Workspace (least-privilege, secret-safe, RBAC-05) ----
+@app.get("/v1/admin/overview")
+async def admin_overview(ctx=Depends(require_human_perm("config.manage"))):
+    return AdminSvc.get_overview(ctx["tenant_id"])
+
+@app.get("/v1/admin/tools")
+async def admin_tools_list(ctx=Depends(require_human_perm("tool.registry_manage"))):
+    _ = ctx
+    return AdminSvc.list_tools()
+
+@app.patch("/v1/admin/tools/{tool_name}")
+async def admin_tools_update(
+    tool_name: str,
+    body: dict,
+    request: Request,
+    ctx=Depends(require_human_perm("tool.registry_manage")),
+):
+    return AdminSvc.update_tool(
+        tool_name,
+        body,
+        tenant_id=ctx["tenant_id"],
+        actor_id=ctx["actor_id"],
+        actor_type=ctx["actor_type"],
+        corr=request.state.correlation_id,
+    )
+
+@app.get("/v1/admin/roles")
+async def admin_roles_list(ctx=Depends(require_human_perm("user.manage"))):
+    _ = ctx
+    return AdminSvc.list_roles()
+
+@app.get("/v1/admin/config")
+async def admin_config_get(ctx=Depends(require_human_perm("config.manage"))):
+    _ = ctx
+    return AdminSvc.get_config()
+
+@app.patch("/v1/admin/config")
+async def admin_config_update(
+    body: dict,
+    request: Request,
+    ctx=Depends(require_human_perm("config.manage")),
+):
+    return AdminSvc.update_config(
+        body,
+        tenant_id=ctx["tenant_id"],
+        actor_id=ctx["actor_id"],
+        actor_type=ctx["actor_type"],
+        corr=request.state.correlation_id,
+    )
 
 # ---- ops B: SLA Beat + outbox (TRD §4.15, FR-SLA-003/005) ----
 @app.post("/internal/sla-tick")
