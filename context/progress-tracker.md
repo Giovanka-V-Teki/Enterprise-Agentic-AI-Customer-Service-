@@ -83,13 +83,17 @@ Complete and verify the customer conversation journey; production identity remai
 - Unit 10 Approval Workflow UI & Durable Execution Boundary completed and verified.
 - Unit 11 Knowledge Lifecycle & Manager Workspace completed and verified (lexical retrieval preserved pending TRD vector/embedding approval).
 - Unit 12 QA Review Workspace & Evaluation Provenance completed and verified.
+- Unit 13 Management Metrics & Reporting completed and verified.
+- Unit 14 Administration & Audit Workspace (`/admin` & `/supervisor/audit`) completed and verified.
+- Unit 15 Durable Integrations, Outbox DLQ, Truthful Notifications & Background Workers completed and verified.
+- Unit 16 Startup, Migration (`0006`), Dependency Bounds & Observability Hardening completed and verified.
+- Unit 17 End-to-End 8-Role Verification, Accessibility & Release Checklist (`scripts/verify_release.py`) completed and verified.
 - Unit 18 Email Channel & Canonical Conversation Envelope implemented via PR #16.
 
 ## Next tasks
 
-1. Unit 13: Management Metrics & Reporting.
-2. Unit 14: Administration & Audit Workspace (`/admin`).
-3. Unit 15: Durable Integrations, Storage & Background Workers.
+1. Merge `feat/unit-17-e2e-release-verification` and tag capstone release after running `python scripts/verify_release.py`.
+2. External production identity provider / vector RAG / cloud storage provisioning remain post-capstone production integrations.
 
 ## Open questions
 
