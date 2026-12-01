@@ -207,6 +207,8 @@ Completed implementation: `context/specs/15-durable-integrations-workers.md`. Ad
 - **Verification:** Clean database migration and startup/readiness checks for documented profiles.
 - **Risks/open decisions:** Existing local/production databases require compatibility migration plan.
 
+Completed implementation: `context/specs/16-startup-migration-observability.md`. Added Alembic single-head migration `0006_durable_workers_and_sla_width.py`, bounded dependencies in `requirements.txt`, added `app/core/startup.py` (`should_auto_create_schema`, `validate_runtime_settings`, `redact_log_fields`, `check_readiness`), gated `create_all` behind `AUTO_CREATE_SCHEMA`, and upgraded `/healthz` and `/readyz` (HTTP 503 on dependency/settings failure).
+
 ## Unit 17 — End-to-end role, accessibility, and release verification
 
 - **Problem:** No demonstrated end-to-end coverage across customer and staff roles, responsive accessibility, and integration states.
