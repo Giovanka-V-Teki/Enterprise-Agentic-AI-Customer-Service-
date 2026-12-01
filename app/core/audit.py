@@ -58,6 +58,17 @@ def for_object(object_type: str, object_id: str, tenant_id: str | None = None) -
         key=lambda r: (r["occurred_at"], r["audit_id"]),
     )
 
+def recent(tenant_id: str, limit: int = 50, action: str | None = None) -> list[dict]:
+    """Return most recent append-only audit records for a tenant."""
+    capped = max(1, min(int(limit or 50), 200))
+    rows = [
+        r for r in _store
+        if r["tenant_id"] == tenant_id and (not action or r["action"] == action)
+    ]
+    rows.sort(key=lambda r: (r["occurred_at"], r["audit_id"]), reverse=True)
+    return rows[:capped]
+
+
 def verify_chain(tenant_id: str) -> tuple[bool, str | None]:
     prev = "GENESIS"
     for r in [x for x in _store if x["tenant_id"] == tenant_id]:

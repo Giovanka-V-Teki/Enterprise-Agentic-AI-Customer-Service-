@@ -181,6 +181,8 @@ Completed implementation: `context/specs/13-management-metrics-reporting.md`. Ad
 - **Verification:** Role/security tests and configuration workflow.
 - **Risks/open decisions:** Whether user provisioning/integration settings are in capstone scope.
 
+Completed implementation: `context/specs/14-administration-audit-workspace.md`. Added least-privilege secret-safe `app/modules/admin_service.py` and human-only `/v1/admin/{overview,tools,roles,config}` endpoints (enforcing RBAC-05 and audited tool circuit-breaker/config updates), extended `app/core/audit.py` with `recent()` and `/v1/audit/{recent,verify}`, built 3-tab `web-workspace/src/pages/workspace/Admin.jsx` wired at `/admin`, and upgraded `web-workspace/src/pages/workspace/Audit.jsx`.
+
 ## Unit 15 — Durable integrations, storage, and background workers
 
 - **Problem:** Notification/upload/integration paths include stubs or simulators; module-global state and endpoint-triggered workers limit reliability.

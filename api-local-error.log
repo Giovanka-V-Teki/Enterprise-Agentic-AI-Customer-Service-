@@ -1,8 +1,5 @@
-runtime_started environment=development database=postgresql+psycopg:8e840ec2496a knowledge_upload_dir=C:\Users\EfrantEG\Documents\Enterprise-Agentic-AI-Customer-Service-\data\uploads llm_provider=gemini llm_model=gemini-3.1-flash-lite-preview llm_timeout_ms=20000 llm_endpoint=https://generativelanguage.googleapis.com llm_sdk=2.31.0 llm_key_configured=True
-INFO:     Started server process [12904]
+runtime_started environment=development database=postgresql+psycopg:8e840ec2496a knowledge_upload_dir=G:\CapstoneProject_file\CapstoneProjec_v3_github\Enterprise-Agentic-AI-Customer-Service-\data\uploads llm_provider=gemini llm_model=gemini-3-flash-preview llm_timeout_ms=18000 llm_endpoint=https://generativelanguage.googleapis.com llm_sdk=2.31.0 llm_key_configured=True
+INFO:     Started server process [21896]
 INFO:     Waiting for application startup.
 INFO:     Application startup complete.
 INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
-staff_login_succeeded role=cs_agent tenant_id=TNT-TEST environment=development database=postgresql+psycopg:8e840ec2496a
-email_reply_delivery_failed conversation_id=CNV-HW1V86PWR4170TZN0B2XR4BTS1 error_type=SMTPServerDisconnected
-customer_chat_routing tenant_id=TNT-TEST conversation_id=CNV-G0D3PGCJZJNKEXPBV29SFF7WCK correlation_id=COR-ZP0MKRW5P3JAFMEKESN37Z9CBW intent=INFO_ACCOUNT_BALANCE decision=CLARIFY routing_reason=VERIFICATION_REQUIRED retrieval_outcome=NOT_RUN retrieval_sources=0 handoff_decision=VERIFICATION_REQUIRED
