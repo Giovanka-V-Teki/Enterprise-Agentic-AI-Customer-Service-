@@ -228,65 +228,132 @@ async def approval_execute(aid: str, body: dict, request: Request,
     finally:
         db.close()
 
-@app.get("/v1/analytics/operational")
-async def analytics_operational(ctx=Depends(require_perm("analytics.read"))):
-    _ = ctx
+@app.get("/v1/analytics/overview")
+async def analytics_overview(
+    days: int | None = None,
+    date_from: str | None = None,
+    date_to: str | None = None,
+    ctx=Depends(require_perm("analytics.read")),
+):
     db = SessionLocal()
     try:
-        return AnaDb.operational(db, ctx["tenant_id"])
+        return AnaDb.overview(db, ctx["tenant_id"], days=days, date_from=date_from, date_to=date_to)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail={"error_code": "E_INVALID_WINDOW", "message": str(exc)})
+    finally:
+        db.close()
+
+@app.get("/v1/analytics/operational")
+async def analytics_operational(
+    days: int | None = None,
+    date_from: str | None = None,
+    date_to: str | None = None,
+    ctx=Depends(require_perm("analytics.read")),
+):
+    db = SessionLocal()
+    try:
+        window = AnaDb.resolve_window(days=days, date_from=date_from, date_to=date_to)
+        return AnaDb.operational(db, ctx["tenant_id"], window=window)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail={"error_code": "E_INVALID_WINDOW", "message": str(exc)})
     finally:
         db.close()
 
 @app.get("/v1/analytics/driver-tree")
-async def analytics_tree(ctx=Depends(require_perm("analytics.read"))):
-    _ = ctx
+async def analytics_tree(
+    days: int | None = None,
+    date_from: str | None = None,
+    date_to: str | None = None,
+    ctx=Depends(require_perm("analytics.read")),
+):
     db = SessionLocal()
     try:
-        return AnaDb.driver_tree(db, ctx["tenant_id"])
+        window = AnaDb.resolve_window(days=days, date_from=date_from, date_to=date_to)
+        return AnaDb.driver_tree(db, ctx["tenant_id"], window=window)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail={"error_code": "E_INVALID_WINDOW", "message": str(exc)})
     finally:
         db.close()
 
 @app.get("/v1/analytics/resolution")
-async def analytics_resolution(ctx=Depends(require_perm("analytics.read"))):
-    _ = ctx
+async def analytics_resolution(
+    days: int | None = None,
+    date_from: str | None = None,
+    date_to: str | None = None,
+    ctx=Depends(require_perm("analytics.read")),
+):
     db = SessionLocal()
     try:
-        return AnaDb.resolution(db, ctx["tenant_id"])
+        window = AnaDb.resolve_window(days=days, date_from=date_from, date_to=date_to)
+        return AnaDb.resolution(db, ctx["tenant_id"], window=window)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail={"error_code": "E_INVALID_WINDOW", "message": str(exc)})
     finally:
         db.close()
 
 @app.get("/v1/analytics/handoff")
-async def analytics_handoff(ctx=Depends(require_perm("analytics.read"))):
-    _ = ctx
+async def analytics_handoff(
+    days: int | None = None,
+    date_from: str | None = None,
+    date_to: str | None = None,
+    ctx=Depends(require_perm("analytics.read")),
+):
     db = SessionLocal()
     try:
-        return AnaDb.handoff_stats(db, ctx["tenant_id"])
+        window = AnaDb.resolve_window(days=days, date_from=date_from, date_to=date_to)
+        return AnaDb.handoff_stats(db, ctx["tenant_id"], window=window)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail={"error_code": "E_INVALID_WINDOW", "message": str(exc)})
     finally:
         db.close()
 
 @app.get("/v1/analytics/qa")
-async def analytics_qa(ctx=Depends(require_perm("analytics.read"))):
-    _ = ctx
+async def analytics_qa(
+    days: int | None = None,
+    date_from: str | None = None,
+    date_to: str | None = None,
+    ctx=Depends(require_perm("analytics.read")),
+):
     db = SessionLocal()
     try:
+        if days is not None or date_from or date_to:
+            window = AnaDb.resolve_window(days=days, date_from=date_from, date_to=date_to)
+            return AnaDb.qa_summary_windowed(db, ctx["tenant_id"], window=window)
         return QaDb.summary_db(db, ctx["tenant_id"])
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail={"error_code": "E_INVALID_WINDOW", "message": str(exc)})
     finally:
         db.close()
 
 @app.get("/v1/analytics/export.csv")
-async def analytics_export(kind: str = "cases", ctx=Depends(require_perm("analytics.read"))):
+async def analytics_export(
+    request: Request,
+    kind: str = "cases",
+    days: int | None = None,
+    date_from: str | None = None,
+    date_to: str | None = None,
+    ctx=Depends(require_perm("analytics.read")),
+):
     from fastapi.responses import PlainTextResponse
-    _ = ctx
+    if kind not in {"cases", "handoffs", "conversations", "summary"}:
+        raise HTTPException(status_code=400, detail={"error_code": "E_INVALID_KIND", "message": f"unsupported export kind: {kind}"})
     db = SessionLocal()
     try:
-        if kind == "cases":
-            rows = [{"case_id": c.case_id, "status": c.status, "category": c.category,
-                     "severity": c.severity_confirmed, "reopen_count": c.reopen_count}
-                    for c in db.query(_models.CaseRow).filter_by(tenant_id=ctx["tenant_id"]).all()]
-        else:
-            rows = [{"handoff_id": h.handoff_id, "reason": h.reason_code, "priority": h.priority_score,
-                     "state": h.state} for h in db.query(_models.HandoffRow).filter_by(tenant_id=ctx["tenant_id"]).all()]
+        rows = AnaDb.export_rows(db, ctx["tenant_id"], kind=kind, days=days, date_from=date_from, date_to=date_to)
+        audit_svc.emit(
+            ctx["tenant_id"],
+            request.state.correlation_id,
+            ctx["actor_type"],
+            ctx["actor_id"],
+            "analytics.export",
+            "analytics",
+            kind,
+            "analytics",
+            reason=f"days={days},rows={len(rows)}",
+        )
         return PlainTextResponse(AnaDb.to_csv(rows), media_type="text/csv")
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail={"error_code": "E_INVALID_WINDOW", "message": str(exc)})
     finally:
         db.close()
 
