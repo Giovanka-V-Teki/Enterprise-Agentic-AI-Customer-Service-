@@ -1,16 +1,20 @@
-# EAICS — Enterprise Agentic AI Customer Service Platform (Kelompok B walking-skeleton)
-# TRD-EAICS-001 §5, §14.6 | FRD-EAICS-001 v1.0
+# EAICS — Enterprise Agentic AI Customer Service Platform
+# TRD-EAICS-001 §5, §14.6 | FRD-EAICS-001 v1.0 | Unit 16 reviewed dependency bounds
 # Profil LOCAL minimal — cukup untuk run + test tanpa docker (sqlite fallback).
 # Stack penuh (Postgres/Redis/MinIO/ML): lihat requirements-full.txt
-# Stack: Python 3.12+ + FastAPI + SQLAlchemy | Postgres16+pgvector | Redis7 | MinIO | Mailpit
+# Stack: Python 3.10+ + FastAPI + SQLAlchemy | Postgres16+pgvector | Redis7 | MinIO | Mailpit
 
-fastapi
-uvicorn[standard]
-pydantic
-sqlalchemy
+fastapi>=0.110,<1
+uvicorn[standard]>=0.27,<1
+pydantic>=2.6,<3
+sqlalchemy>=2.0,<3
 psycopg[binary]>=3.1,<4
-pytest
-httpx
+alembic>=1.13,<2
+langgraph>=0.2,<2
+pypdf>=4.0,<6
+python-dotenv>=1.0,<2
+pytest>=8.0,<10
+httpx>=0.27,<1
 python-jose[cryptography]==3.3.*
 redis==5.0.*
 python-multipart==0.0.18

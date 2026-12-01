@@ -10,6 +10,7 @@ from .core.correlation import CorrelationMiddleware
 from .core.errors import AppError
 from .core.rbac import require_perm, require_human_perm, _forbidden
 from .core.dev_auth import validate_dev_customer_auth_config
+from .core.startup import check_readiness, should_auto_create_schema
 from .contracts.vocabularies import Severity
 from .modules import cases as CaseSvc
 from .modules import evidence as EvSvc
@@ -51,10 +52,11 @@ if cors_origins:
         allow_headers=["Authorization", "Content-Type", "X-Correlation-Id", "Idempotency-Key", "X-Email-Adapter-Key"],
     )
 
-# TRD §14.2: create_all untuk skeleton; Alembic single-head untuk migrasi benaran (lihat alembic/)
-Base.metadata.create_all(bind=engine)
-ApSvc.ensure_approval_execution_columns(engine)
-QaDb.ensure_qa_provenance_columns(engine)
+# TRD §14.2 + Unit 16: auto schema creation only in development/opt-in; production uses Alembic single-head
+if should_auto_create_schema():
+    Base.metadata.create_all(bind=engine)
+    ApSvc.ensure_approval_execution_columns(engine)
+    QaDb.ensure_qa_provenance_columns(engine)
 register_a(app)
 app.include_router(email_router)
 
@@ -78,7 +80,13 @@ async def app_error_handler(_: Request, exc: AppError):
     return JSONResponse(status_code=exc.http_status, content=exc.envelope())
 
 @app.get("/healthz")
-async def healthz(): return {"status": "ok", "time": datetime.now(timezone.utc).isoformat()}
+async def healthz(request: Request):
+    return {
+        "status": "ok",
+        "environment": os.getenv("ENVIRONMENT", "development"),
+        "correlation_id": getattr(request.state, "correlation_id", None),
+        "time": datetime.now(timezone.utc).isoformat(),
+    }
 
 @app.get("/", include_in_schema=False)
 async def index():
@@ -95,16 +103,10 @@ async def favicon():
     return Response(status_code=204)
 
 @app.get("/readyz")
-async def readyz():
-    from sqlalchemy import text
-    db_ok = True
-    try:
-        with engine.connect() as c:
-            c.execute(text("SELECT 1"))
-    except Exception:
-        db_ok = False
-    return {"api": "up", "db": "up" if db_ok else "down", "sla_engine": "up",
-            "outbox": "available" if db_ok else "unavailable"}
+async def readyz(request: Request):
+    ready, payload = check_readiness(engine)
+    payload["correlation_id"] = getattr(request.state, "correlation_id", None)
+    return JSONResponse(status_code=200 if ready else 503, content=payload)
 
 # ---- I-01..I-10 tool milik B (dipanggil A via gateway) ----
 @app.post("/v1/tickets")
