@@ -1,0 +1,129 @@
+%PDF-1.4
+1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj
+2 0 obj << /Type /Pages /Kids [5 0 R 7 0 R 9 0 R] /Count 3 >> endobj
+3 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >> endobj
+4 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >> endobj
+5 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 6 0 R >> endobj
+6 0 obj << /Length 3904 >> stream
+BT /F2 14 Tf 50 770 Td (NPB - Troubleshooting NPB Mobile dan NPB Online) Tj ET
+BT /F1 10 Tf 50 742 Td (Panduan ini untuk kendala aplikasi atau internet banking. Jangan meminta atau membagikan) Tj ET
+BT /F1 10 Tf 50 729 Td (PIN, OTP, password, maupun kode autentikasi kepada siapa pun.) Tj ET
+BT /F2 11 Tf 50 708 Td (Aplikasi Error, Tidak Terbuka, atau Force Close) Tj ET
+BT /F1 10 Tf 50 692 Td (Gejala: aplikasi menampilkan pesan error, tertutup sendiri, atau tidak dapat dibuka.) Tj ET
+BT /F1 10 Tf 50 679 Td (Kemungkinan penyebab: aplikasi usang, memori perangkat penuh, koneksi tidak stabil,) Tj ET
+BT /F1 10 Tf 50 666 Td (sistem operasi tidak kompatibel, atau gangguan layanan.) Tj ET
+BT /F1 10 Tf 50 653 Td (Langkah:) Tj ET
+BT /F1 10 Tf 50 640 Td (1. Pastikan koneksi internet stabil; coba beralih antara Wi-Fi dan data seluler.) Tj ET
+BT /F1 10 Tf 50 627 Td (2. Tutup aplikasi lain dan mulai ulang perangkat.) Tj ET
+BT /F1 10 Tf 50 614 Td (3. Periksa apakah NPB Mobile tersedia pembaruan melalui toko aplikasi resmi.) Tj ET
+BT /F1 10 Tf 50 601 Td (4. Pastikan ruang penyimpanan cukup.) Tj ET
+BT /F1 10 Tf 50 588 Td (5. Jika tetap bermasalah, catat pesan error dan waktu kejadian lalu hubungi 1500-728.) Tj ET
+BT /F1 10 Tf 50 575 Td (Jangan: memasang APK dari tautan tidak dikenal atau memberikan akses remote perangkat) Tj ET
+BT /F1 10 Tf 50 562 Td (kepada pihak yang mengaku petugas.) Tj ET
+BT /F2 11 Tf 50 541 Td (Aplikasi Lambat) Tj ET
+BT /F1 10 Tf 50 525 Td (1. Uji koneksi internet.) Tj ET
+BT /F1 10 Tf 50 512 Td (2. Mulai ulang perangkat.) Tj ET
+BT /F1 10 Tf 50 499 Td (3. Tutup aplikasi yang tidak diperlukan.) Tj ET
+BT /F1 10 Tf 50 486 Td (4. Perbarui aplikasi melalui toko resmi.) Tj ET
+BT /F1 10 Tf 50 473 Td (5. Jika lambat berulang atau saat transaksi, jangan mengulang transaksi sebelum) Tj ET
+BT /F1 10 Tf 50 460 Td (memeriksa status dan riwayat.) Tj ET
+BT /F2 11 Tf 50 439 Td (Gagal Login) Tj ET
+BT /F1 10 Tf 50 423 Td (Penyebab mungkin: kredensial salah, perangkat belum terverifikasi, koneksi bermasalah,) Tj ET
+BT /F1 10 Tf 50 410 Td (atau akun dibatasi.) Tj ET
+BT /F1 10 Tf 50 397 Td (1. Pastikan memasuki aplikasi resmi.) Tj ET
+BT /F1 10 Tf 50 384 Td (2. Periksa apakah keyboard, caps lock, atau input tidak sengaja menyebabkan kesalahan.) Tj ET
+BT /F1 10 Tf 50 371 Td (3. Gunakan fitur pemulihan password resmi jika lupa.) Tj ET
+BT /F1 10 Tf 50 358 Td (4. Jika akun terkunci atau tidak dapat pulih, hubungi 1500-728.) Tj ET
+BT /F1 10 Tf 50 345 Td (Jangan mencoba berulang kali jika muncul peringatan penguncian.) Tj ET
+BT /F2 11 Tf 50 324 Td (Lupa Password) Tj ET
+BT /F1 10 Tf 50 308 Td (1. Pilih Lupa Password di NPB Mobile/NPB Online resmi.) Tj ET
+BT /F1 10 Tf 50 295 Td (2. Ikuti verifikasi identitas di aplikasi.) Tj ET
+BT /F1 10 Tf 50 282 Td (3. Buat password baru yang unik.) Tj ET
+BT /F1 10 Tf 50 269 Td (4. Jangan menggunakan password yang sama dengan layanan lain.) Tj ET
+BT /F1 10 Tf 50 256 Td (Jika pemulihan tidak tersedia, hubungi kanal resmi.) Tj ET
+BT /F2 11 Tf 50 235 Td (Lupa PIN Transaksi) Tj ET
+BT /F1 10 Tf 50 219 Td (Gunakan menu pemulihan PIN pada NPB Mobile jika tersedia dan ikuti verifikasi resmi.) Tj ET
+BT /F1 10 Tf 50 206 Td (Jangan meminta PIN lama atau PIN baru melalui chat/telepon. Jika menu tidak tersedia,) Tj ET
+BT /F1 10 Tf 50 193 Td (hubungi Call Center.) Tj ET
+BT /F2 11 Tf 50 172 Td (Akun Terkunci) Tj ET
+BT /F1 10 Tf 50 156 Td (Akun dapat terkunci karena kesalahan autentikasi berulang atau pemeriksaan keamanan.) Tj ET
+BT /F1 10 Tf 50 143 Td (Hentikan percobaan login. Hubungi 1500-728 untuk pemeriksaan dan pemulihan melalui) Tj ET
+BT /F1 10 Tf 50 130 Td (proses verifikasi resmi.) Tj ET
+BT /F2 11 Tf 50 109 Td (OTP Tidak Diterima atau Terlambat) Tj ET
+BT /F1 10 Tf 50 93 Td (1. Pastikan nomor HP terdaftar aktif dan dapat menerima SMS.) Tj ET
+BT /F1 10 Tf 50 80 Td (2. Periksa sinyal, mode pesawat, ruang pesan, dan filter SMS.) Tj ET
+endstream endobj
+7 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 8 0 R >> endobj
+8 0 obj << /Length 4063 >> stream
+BT /F1 10 Tf 50 770 Td (3. Tunggu sebentar sebelum meminta OTP baru; gunakan kode terbaru saja.) Tj ET
+BT /F1 10 Tf 50 757 Td (4. Jangan membagikan OTP kepada pihak lain, termasuk pihak yang mengaku bank.) Tj ET
+BT /F1 10 Tf 50 744 Td (5. Jika berulang, hubungi 1500-728.) Tj ET
+BT /F1 10 Tf 50 731 Td (NPB tidak meminta nasabah menyebutkan OTP kepada petugas.) Tj ET
+BT /F2 11 Tf 50 710 Td (Verifikasi Perangkat Gagal atau Perangkat Baru Tidak Terdaftar) Tj ET
+BT /F1 10 Tf 50 694 Td (1. Pastikan menggunakan aplikasi resmi dan perangkat tidak menjalankan aplikasi) Tj ET
+BT /F1 10 Tf 50 681 Td (modifikasi.) Tj ET
+BT /F1 10 Tf 50 668 Td (2. Periksa koneksi, tanggal, dan waktu perangkat.) Tj ET
+BT /F1 10 Tf 50 655 Td (3. Pastikan nomor HP terdaftar aktif untuk verifikasi.) Tj ET
+BT /F1 10 Tf 50 642 Td (4. Ikuti instruksi pendaftaran perangkat di aplikasi.) Tj ET
+BT /F1 10 Tf 50 629 Td (5. Jika perangkat lama hilang atau verifikasi gagal, laporkan melalui 1500-728.) Tj ET
+BT /F1 10 Tf 50 616 Td (Jangan menghapus aplikasi atau mengganti perangkat berulang kali jika proses sedang) Tj ET
+BT /F1 10 Tf 50 603 Td (berlangsung.) Tj ET
+BT /F2 11 Tf 50 582 Td (Aplikasi Meminta Pembaruan) Tj ET
+BT /F1 10 Tf 50 566 Td (Perbarui NPB Mobile melalui toko aplikasi resmi. Hindari file instalasi dari pesan,) Tj ET
+BT /F1 10 Tf 50 553 Td (situs tidak dikenal, atau pihak lain. Jika pembaruan tidak kompatibel, hubungi layanan) Tj ET
+BT /F1 10 Tf 50 540 Td (NPB.) Tj ET
+BT /F2 11 Tf 50 519 Td (Transaksi Tidak Dapat Dilakukan) Tj ET
+BT /F1 10 Tf 50 503 Td (1. Periksa saldo atau limit, status rekening/kartu, dan detail penerima.) Tj ET
+BT /F1 10 Tf 50 490 Td (2. Pastikan koneksi stabil.) Tj ET
+BT /F1 10 Tf 50 477 Td (3. Periksa apakah ada notifikasi pemeliharaan.) Tj ET
+BT /F1 10 Tf 50 464 Td (4. Jangan mengulang transaksi jika status belum jelas; periksa riwayat.) Tj ET
+BT /F1 10 Tf 50 451 Td (5. Jika gagal berulang, catat pesan error dan hubungi layanan.) Tj ET
+BT /F2 11 Tf 50 430 Td (Transaksi Pending) Tj ET
+BT /F1 10 Tf 50 414 Td (Transaksi pending berarti status belum final.) Tj ET
+BT /F1 10 Tf 50 401 Td (1. Periksa riwayat transaksi dan notifikasi.) Tj ET
+BT /F1 10 Tf 50 388 Td (2. Jangan mengulangi transaksi untuk nominal yang sama sampai status jelas.) Tj ET
+BT /F1 10 Tf 50 375 Td (3. Simpan waktu, nominal, penerima, dan nomor referensi jika tersedia.) Tj ET
+BT /F1 10 Tf 50 362 Td (4. Jika pending melewati waktu wajar atau berdampak pada saldo, ajukan pengaduan.) Tj ET
+BT /F2 11 Tf 50 341 Td (Riwayat Transaksi Tidak Muncul) Tj ET
+BT /F1 10 Tf 50 325 Td (Periksa rentang tanggal dan filter. Refresh atau keluar-masuk aplikasi setelah) Tj ET
+BT /F1 10 Tf 50 312 Td (memastikan proses login aman. Jika transaksi tetap tidak terlihat, simpan bukti) Tj ET
+BT /F1 10 Tf 50 299 Td (transaksi dan hubungi bank.) Tj ET
+BT /F2 11 Tf 50 278 Td (Saldo Tidak Diperbarui) Tj ET
+BT /F1 10 Tf 50 262 Td (Saldo mungkin belum diperbarui akibat proses transaksi atau gangguan. Refresh tampilan,) Tj ET
+BT /F1 10 Tf 50 249 Td (periksa mutasi, dan hindari melakukan transaksi berulang. Jika selisih tetap ada,) Tj ET
+BT /F1 10 Tf 50 236 Td (laporkan dengan detail transaksi.) Tj ET
+BT /F2 11 Tf 50 215 Td (Gangguan Koneksi) Tj ET
+BT /F1 10 Tf 50 199 Td (Uji internet di aplikasi lain, beralih jaringan, dan coba kembali setelah koneksi) Tj ET
+BT /F1 10 Tf 50 186 Td (stabil. Jangan gunakan Wi-Fi publik untuk transaksi sensitif. Jika transaksi sedang) Tj ET
+BT /F1 10 Tf 50 173 Td (berlangsung ketika koneksi terputus, periksa status sebelum mengulang.) Tj ET
+BT /F2 11 Tf 50 152 Td (Kendala Setelah Pembaruan) Tj ET
+BT /F1 10 Tf 50 136 Td (Mulai ulang perangkat, periksa versi terbaru, dan pastikan perangkat memenuhi) Tj ET
+BT /F1 10 Tf 50 123 Td (persyaratan aplikasi. Jika error berlanjut, dokumentasikan pesan error \(tanpa informasi) Tj ET
+BT /F1 10 Tf 50 110 Td (rahasia\) dan laporkan.) Tj ET
+BT /F2 11 Tf 50 89 Td (NPB Online Tidak Dapat Diakses) Tj ET
+BT /F1 10 Tf 50 73 Td (1. Ketik alamat website NPB secara langsung: https://npb-bank.example.) Tj ET
+endstream endobj
+9 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 10 0 R >> endobj
+10 0 obj << /Length 316 >> stream
+BT /F1 10 Tf 50 770 Td (2. Periksa koneksi dan browser.) Tj ET
+BT /F1 10 Tf 50 757 Td (3. Coba browser versi terbaru.) Tj ET
+BT /F1 10 Tf 50 744 Td (4. Jangan klik tautan login dari email atau pesan.) Tj ET
+BT /F1 10 Tf 50 731 Td (5. Jika akses tetap gagal, gunakan NPB Mobile jika aman atau hubungi 1500-728.) Tj ET
+endstream endobj
+xref
+0 11
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000127 00000 n 
+0000000224 00000 n 
+0000000326 00000 n 
+0000000462 00000 n 
+0000004418 00000 n 
+0000004554 00000 n 
+0000008669 00000 n 
+0000008806 00000 n 
+trailer << /Size 11 /Root 1 0 R >>
+startxref
+9174
+%%EOF

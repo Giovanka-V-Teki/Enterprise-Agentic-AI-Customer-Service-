@@ -264,7 +264,7 @@ export function KnowledgeManager({ role }) {
   }, [load])
 
   const MAX_SIZE = 10 * 1024 * 1024
-  const EXT_ALLOWED = ['.pdf', '.docx', '.txt']
+  const EXT_ALLOWED = ['.pdf', '.docx', '.txt', '.md']
 
   const handleFile = (file) => {
     if (!file) return
@@ -611,11 +611,11 @@ export function KnowledgeManager({ role }) {
               </label>
 
               <label htmlFor="knowledge-edit-file">
-                Ganti dengan Berkas Revisi Baru (Opsional — PDF, DOCX, TXT)
+                Ganti dengan Berkas Revisi Baru (Opsional — PDF, DOCX, TXT, MD)
                 <input
                   id="knowledge-edit-file"
                   type="file"
-                  accept=".pdf,.docx,.txt"
+                  accept=".pdf,.docx,.txt,.md"
                   onChange={handleEditFileChange}
                 />
               </label>
@@ -1199,13 +1199,13 @@ export function KnowledgeManager({ role }) {
                       ref={fileInputRef}
                       id="knowledge-document-file"
                       type="file"
-                      accept=".pdf,.docx,.txt"
+                      accept=".pdf,.docx,.txt,.md"
                       style={{ display: 'none' }}
                       onChange={handleFileChange}
                     />
                     <div className="km-dropzone-icon">📁</div>
                     <h4>Tarik & lepas berkas ke sini, atau klik untuk memilih</h4>
-                    <p>Mendukung format berkas <strong>PDF, DOCX, dan TXT</strong> (maksimal 10 MB).</p>
+                    <p>Mendukung format berkas <strong>PDF, DOCX, TXT, dan MD</strong> (maksimal 10 MB).</p>
                   </div>
 
                   {uploadFile && (

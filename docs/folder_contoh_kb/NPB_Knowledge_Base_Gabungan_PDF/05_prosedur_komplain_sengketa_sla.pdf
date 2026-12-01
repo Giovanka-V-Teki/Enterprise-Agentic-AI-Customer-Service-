@@ -1,0 +1,142 @@
+%PDF-1.4
+1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj
+2 0 obj << /Type /Pages /Kids [5 0 R 7 0 R 9 0 R] /Count 3 >> endobj
+3 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >> endobj
+4 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >> endobj
+5 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 6 0 R >> endobj
+6 0 obj << /Length 4081 >> stream
+BT /F2 14 Tf 50 770 Td (NPB - Prosedur Pengaduan, Sengketa Transaksi, dan SLA) Tj ET
+BT /F1 10 Tf 50 742 Td (Panduan ini menjelaskan langkah nasabah ketika terjadi transaksi bermasalah atau keluhan) Tj ET
+BT /F1 10 Tf 50 729 Td (layanan. Pengembalian dana tidak otomatis; keputusan mengikuti hasil pemeriksaan.) Tj ET
+BT /F2 11 Tf 50 708 Td (Informasi yang Disiapkan) Tj ET
+BT /F1 10 Tf 50 692 Td (- Nama sesuai identitas dan informasi rekening yang diperlukan untuk verifikasi melalui) Tj ET
+BT /F1 10 Tf 50 679 Td (kanal resmi.) Tj ET
+BT /F1 10 Tf 50 666 Td (- Nomor referensi transaksi jika tersedia.) Tj ET
+BT /F1 10 Tf 50 653 Td (- Tanggal dan waktu transaksi.) Tj ET
+BT /F1 10 Tf 50 640 Td (- Nominal transaksi.) Tj ET
+BT /F1 10 Tf 50 627 Td (- Kanal transaksi \(NPB Mobile, ATM, kartu, merchant, dan sebagainya\).) Tj ET
+BT /F1 10 Tf 50 614 Td (- Nama penerima/merchant atau lokasi ATM.) Tj ET
+BT /F1 10 Tf 50 601 Td (- Bukti transaksi, tangkapan layar yang telah disamarkan dari informasi sensitif.) Tj ET
+BT /F1 10 Tf 50 588 Td (- Nomor tiket pengaduan jika sudah ada.) Tj ET
+BT /F1 10 Tf 50 567 Td (Jangan mencantumkan PIN, password, OTP, CVV, atau kode autentikasi.) Tj ET
+BT /F2 11 Tf 50 546 Td (Cara Mengajukan Pengaduan) Tj ET
+BT /F1 10 Tf 50 530 Td (1. Periksa mutasi dan status transaksi terlebih dahulu; jangan mengulang transaksi yang) Tj ET
+BT /F1 10 Tf 50 517 Td (statusnya belum jelas.) Tj ET
+BT /F1 10 Tf 50 504 Td (2. Hubungi Call Center 1500-728 \(24 jam untuk laporan keamanan dan bantuan digital\),) Tj ET
+BT /F1 10 Tf 50 491 Td (email layanan@npb-bank.example, atau kunjungi cabang.) Tj ET
+BT /F1 10 Tf 50 478 Td (3. Jelaskan kronologi, detail transaksi, dan dampak yang dialami.) Tj ET
+BT /F1 10 Tf 50 465 Td (4. Ikuti verifikasi melalui kanal resmi.) Tj ET
+BT /F1 10 Tf 50 452 Td (5. Simpan nomor tiket dan informasi batas waktu tindak lanjut.) Tj ET
+BT /F1 10 Tf 50 439 Td (6. Jika bank meminta dokumen tambahan, kirim hanya melalui kanal resmi yang disediakan.) Tj ET
+BT /F2 11 Tf 50 418 Td (SLA Simulasi) Tj ET
+BT /F1 10 Tf 50 402 Td (| Jenis pengaduan | Target penyelesaian simulasi |) Tj ET
+BT /F1 10 Tf 50 389 Td (|---|---|) Tj ET
+BT /F1 10 Tf 50 376 Td (| Informasi/keluhan layanan sederhana | 3 hari kerja |) Tj ET
+BT /F1 10 Tf 50 363 Td (| Transaksi digital gagal atau saldo terdebit | 5 hari kerja |) Tj ET
+BT /F1 10 Tf 50 350 Td (| Transaksi ATM/kartu | 10 hari kerja |) Tj ET
+BT /F1 10 Tf 50 337 Td (| Sengketa kartu/merchant atau kasus yang membutuhkan pihak lain | 15 hari kerja |) Tj ET
+BT /F1 10 Tf 50 324 Td (| Kasus kompleks atau membutuhkan koordinasi eksternal | Maksimal 20 hari kerja, dengan) Tj ET
+BT /F1 10 Tf 50 311 Td (pemberitahuan status |) Tj ET
+BT /F1 10 Tf 50 290 Td (SLA dihitung sejak pengaduan lengkap diterima. Jika pemeriksaan memerlukan dokumen) Tj ET
+BT /F1 10 Tf 50 277 Td (tambahan atau pihak lain, nasabah akan diinformasikan mengenai perkembangan dan estimasi) Tj ET
+BT /F1 10 Tf 50 264 Td (baru. SLA ini adalah simulasi NPB.) Tj ET
+BT /F2 11 Tf 50 243 Td (Saldo Terpotong tetapi Transaksi Gagal) Tj ET
+BT /F1 10 Tf 50 227 Td (1. Periksa riwayat untuk memastikan transaksi tidak berstatus berhasil.) Tj ET
+BT /F1 10 Tf 50 214 Td (2. Simpan detail transaksi dan bukti.) Tj ET
+BT /F1 10 Tf 50 201 Td (3. Jangan mengulang transaksi yang sama sebelum status jelas.) Tj ET
+BT /F1 10 Tf 50 188 Td (4. Ajukan pengaduan melalui kanal resmi.) Tj ET
+BT /F1 10 Tf 50 175 Td (5. NPB memeriksa log transaksi dan status penyelesaian. Pengembalian dana bergantung) Tj ET
+BT /F1 10 Tf 50 162 Td (pada hasil pemeriksaan.) Tj ET
+BT /F2 11 Tf 50 141 Td (Transfer Gagal tetapi Saldo Terpotong / Saldo Terpotong Ganda / Salah Debet) Tj ET
+BT /F1 10 Tf 50 125 Td (Periksa mutasi dan bukti transaksi. Catat transaksi yang terduplikasi atau tidak sesuai.) Tj ET
+BT /F1 10 Tf 50 112 Td (Ajukan pengaduan dengan setiap referensi transaksi. Bank memeriksa catatan dan hasil) Tj ET
+BT /F1 10 Tf 50 99 Td (proses; dana tidak dijamin kembali sebelum pemeriksaan selesai.) Tj ET
+BT /F2 11 Tf 50 78 Td (Transfer Belum Diterima Penerima) Tj ET
+endstream endobj
+7 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 8 0 R >> endobj
+8 0 obj << /Length 4174 >> stream
+BT /F1 10 Tf 50 770 Td (1. Pastikan nomor rekening/nama penerima dan nominal sesuai.) Tj ET
+BT /F1 10 Tf 50 757 Td (2. Periksa status transaksi serta nomor referensi.) Tj ET
+BT /F1 10 Tf 50 744 Td (3. Minta penerima memeriksa mutasi, bukan hanya notifikasi.) Tj ET
+BT /F1 10 Tf 50 731 Td (4. Jika status berhasil tetapi dana belum diterima, ajukan pengaduan.) Tj ET
+BT /F1 10 Tf 50 718 Td (5. Bank menelusuri transaksi sesuai kanal dan SLA.) Tj ET
+BT /F2 11 Tf 50 697 Td (Transfer ke Rekening yang Salah) Tj ET
+BT /F1 10 Tf 50 681 Td (Segera hubungi NPB melalui kanal resmi, berikan referensi dan detail transaksi. NPB akan) Tj ET
+BT /F1 10 Tf 50 668 Td (menilai kemungkinan penelusuran atau permintaan pengembalian sesuai proses yang berlaku.) Tj ET
+BT /F1 10 Tf 50 655 Td (Transfer yang telah diproses tidak dapat dijamin dibatalkan atau dikembalikan; bank) Tj ET
+BT /F1 10 Tf 50 642 Td (dapat memerlukan koordinasi dengan bank penerima dan pihak penerima.) Tj ET
+BT /F2 11 Tf 50 621 Td (Transaksi Tidak Dikenal) Tj ET
+BT /F1 10 Tf 50 605 Td (Segera hubungi 1500-728, minta pengamanan rekening/kartu/akses digital yang relevan, dan) Tj ET
+BT /F1 10 Tf 50 592 Td (laporkan transaksi. Jangan menunggu SLA pengaduan biasa untuk laporan keamanan. Setelah) Tj ET
+BT /F1 10 Tf 50 579 Td (pengamanan, ajukan pengaduan dan simpan nomor tiket.) Tj ET
+BT /F2 11 Tf 50 558 Td (Transaksi Kartu Debit atau Kredit Tidak Dikenal) Tj ET
+BT /F1 10 Tf 50 542 Td (1. Segera blokir atau bekukan kartu melalui fitur aplikasi jika tersedia.) Tj ET
+BT /F1 10 Tf 50 529 Td (2. Hubungi Call Center 1500-728.) Tj ET
+BT /F1 10 Tf 50 516 Td (3. Catat merchant, nominal, tanggal, dan detail transaksi.) Tj ET
+BT /F1 10 Tf 50 503 Td (4. Ajukan sengketa transaksi.) Tj ET
+BT /F1 10 Tf 50 490 Td (5. Ikuti instruksi penggantian kartu dan pengamanan akun.) Tj ET
+BT /F1 10 Tf 50 477 Td (Klaim akan ditinjau; refund tidak otomatis.) Tj ET
+BT /F2 11 Tf 50 456 Td (Pembayaran Tagihan Gagal) Tj ET
+BT /F1 10 Tf 50 440 Td (Periksa status, bukti, nomor pelanggan, dan mutasi. Jika saldo terdebit tetapi tagihan) Tj ET
+BT /F1 10 Tf 50 427 Td (belum tercatat, jangan melakukan pembayaran ulang sampai status diperiksa jika tenggat) Tj ET
+BT /F1 10 Tf 50 414 Td (memungkinkan. Ajukan pengaduan dengan bukti.) Tj ET
+BT /F2 11 Tf 50 393 Td (Transaksi Pending Terlalu Lama) Tj ET
+BT /F1 10 Tf 50 377 Td (Periksa status dan mutasi, hindari transaksi ulang, dan ajukan pengaduan jika status) Tj ET
+BT /F1 10 Tf 50 364 Td (tidak berubah atau dana tertahan. Sertakan detail transaksi.) Tj ET
+BT /F2 11 Tf 50 343 Td (Transaksi ATM Gagal atau Uang Tidak Keluar tetapi Saldo Terpotong) Tj ET
+BT /F1 10 Tf 50 327 Td (Catat lokasi ATM, waktu, nominal, dan nomor ATM jika tersedia. Simpan struk. Laporkan) Tj ET
+BT /F1 10 Tf 50 314 Td (melalui kanal resmi. Bank memeriksa catatan ATM dan dapat berkoordinasi dengan pengelola) Tj ET
+BT /F1 10 Tf 50 301 Td (ATM. Target SLA simulasi 10 hari kerja.) Tj ET
+BT /F2 11 Tf 50 280 Td (Keluhan Biaya Tidak Dikenali) Tj ET
+BT /F1 10 Tf 50 264 Td (Periksa tabel tarif dan mutasi. Catat tanggal, jumlah, serta deskripsi biaya. Ajukan) Tj ET
+BT /F1 10 Tf 50 251 Td (pengaduan untuk penjelasan dan pemeriksaan. Jika biaya ternyata diterapkan tidak sesuai,) Tj ET
+BT /F1 10 Tf 50 238 Td (tindak lanjut mengikuti hasil pemeriksaan.) Tj ET
+BT /F2 11 Tf 50 217 Td (Keluhan Layanan) Tj ET
+BT /F1 10 Tf 50 201 Td (Jelaskan kanal, tanggal, kronologi, dan hasil yang diharapkan. Bank mencatat pengaduan,) Tj ET
+BT /F1 10 Tf 50 188 Td (memberikan nomor tiket, dan menindaklanjuti dalam target 3 hari kerja untuk kasus) Tj ET
+BT /F1 10 Tf 50 175 Td (sederhana atau SLA lain sesuai kompleksitas.) Tj ET
+BT /F2 11 Tf 50 154 Td (Tindak Lanjut) Tj ET
+BT /F1 10 Tf 50 138 Td (Jika target penyelesaian terlewati, hubungi kanal pengaduan dan sampaikan nomor tiket) Tj ET
+BT /F1 10 Tf 50 125 Td (untuk meminta status. Simpan komunikasi. Jika jawaban belum memuaskan, nasabah dapat) Tj ET
+BT /F1 10 Tf 50 112 Td (meminta peninjauan lanjutan melalui kanal resmi NPB dan mempertimbangkan lembaga) Tj ET
+BT /F1 10 Tf 50 99 Td (penyelesaian sengketa yang relevan sesuai ketentuan yang berlaku di wilayahnya.) Tj ET
+endstream endobj
+9 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 10 0 R >> endobj
+10 0 obj << /Length 1936 >> stream
+BT /F2 11 Tf 50 770 Td (Prosedur Pelaporan Salah Transfer \(Salah Nominal / Salah Rekening Tujuan / Transfer Ganda\)) Tj ET
+BT /F1 10 Tf 50 754 Td (1. Segera periksa bukti transaksi dan catat waktu transaksi, nominal, kanal transaksi,) Tj ET
+BT /F1 10 Tf 50 741 Td (nomor rekening pengirim, serta nomor rekening tujuan.) Tj ET
+BT /F1 10 Tf 50 728 Td (2. Ajukan laporan melalui portal pengaduan resmi, Call Center 1500-728, atau cabang NPB) Tj ET
+BT /F1 10 Tf 50 715 Td (terdekat dengan melampirkan bukti struk/tangkapan layar transaksi.) Tj ET
+BT /F1 10 Tf 50 702 Td (3. Ikuti proses verifikasi identitas resmi dan simpan nomor tiket pengaduan untuk) Tj ET
+BT /F1 10 Tf 50 689 Td (memantau perkembangan SLA.) Tj ET
+BT /F1 10 Tf 50 676 Td (4. Tim NPB akan memverifikasi data transaksi dan menindaklanjuti sesuai prosedur resmi,) Tj ET
+BT /F1 10 Tf 50 663 Td (termasuk berkoordinasi dengan bank penerima apabila rekening tujuan berada di bank lain.) Tj ET
+BT /F1 10 Tf 50 642 Td (Ketentuan Penting Salah Transfer:) Tj ET
+BT /F1 10 Tf 50 629 Td (- Bank tidak dapat membatalkan transfer yang sudah berhasil atau menarik dana dari) Tj ET
+BT /F1 10 Tf 50 616 Td (rekening penerima secara sepihak.) Tj ET
+BT /F1 10 Tf 50 603 Td (- Pengembalian dana salah transfer bergantung pada hasil verifikasi resmi dan) Tj ET
+BT /F1 10 Tf 50 590 Td (persetujuan pemilik rekening penerima sesuai ketentuan perbankan yang berlaku.) Tj ET
+BT /F2 11 Tf 50 569 Td (Hak Eskalasi Pengaduan ke OJK & LAPS SJK) Tj ET
+BT /F1 10 Tf 50 553 Td (Apabila nasabah belum puas dengan hasil penyelesaian internal NPB atau batas waktu) Tj ET
+BT /F1 10 Tf 50 540 Td (penyelesaian pengaduan \(maksimal 20 hari kerja\) terlampaui, nasabah berhak mengajukan) Tj ET
+BT /F1 10 Tf 50 527 Td (fasilitasi penyelesaian pengaduan kepada Otoritas Jasa Keuangan \(OJK\) atau Lembaga) Tj ET
+BT /F1 10 Tf 50 514 Td (Alternatif Penyelesaian Sengketa Sektor Jasa Keuangan \(LAPS SJK\).) Tj ET
+endstream endobj
+xref
+0 11
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000127 00000 n 
+0000000224 00000 n 
+0000000326 00000 n 
+0000000462 00000 n 
+0000004595 00000 n 
+0000004731 00000 n 
+0000008957 00000 n 
+0000009094 00000 n 
+trailer << /Size 11 /Root 1 0 R >>
+startxref
+11083
+%%EOF

@@ -31,7 +31,7 @@ UPLOAD_DIR = os.getenv("KNOWLEDGE_UPLOAD_DIR", os.path.join(os.getcwd(), "data",
 MAX_FILE_SIZE = int(os.getenv("KNOWLEDGE_MAX_FILE_SIZE_MB", "10")) * 1024 * 1024
 CHUNK_SIZE = int(os.getenv("KNOWLEDGE_CHUNK_SIZE", "1000"))
 CHUNK_OVERLAP = int(os.getenv("KNOWLEDGE_CHUNK_OVERLAP", "200"))
-SUPPORTED_EXTENSIONS = {".pdf", ".docx", ".txt"}
+SUPPORTED_EXTENSIONS = {".pdf", ".docx", ".txt", ".md"}
 MAX_CHUNKS_PER_DOC = int(os.getenv("KNOWLEDGE_MAX_CHUNKS_PER_DOC", "500"))
 
 DOC_STATUS_PENDING = "pending"
@@ -112,7 +112,12 @@ def _validate_file(data: bytes, filename: str) -> str:
     ext = _validate_extension(filename)
     mime = _detect_mime_from_content(data, filename)
     # Konsistensi ekstensi vs MIME terdeteksi
-    expected = {".pdf": "application/pdf", ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document", ".txt": "text/plain"}
+    expected = {
+        ".pdf": "application/pdf",
+        ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        ".txt": "text/plain",
+        ".md": "text/plain",
+    }
     if ext in expected and mime != expected[ext] and mime not in ("application/zip",):
         # Dokumen terenkripsi/corrupt sering terdeteksi sebagai zip umum atau octet-stream
         if mime == "application/octet-stream":
@@ -128,7 +133,7 @@ def _extract_text(data: bytes, filename: str, mime: str) -> str:
         return _extract_pdf(data)
     if ext == ".docx":
         return _extract_docx(data)
-    if ext == ".txt":
+    if ext in (".txt", ".md"):
         return data.decode("utf-8", errors="replace")
     return ""
 

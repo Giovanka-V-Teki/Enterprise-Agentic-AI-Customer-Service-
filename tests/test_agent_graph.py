@@ -83,3 +83,41 @@ def test_unauthenticated_banking_action_requires_stepup():
         assert len(result["reply"]) > 0
     finally:
         db.close()
+
+
+def test_rag_first_resolves_everyday_complaint_from_knowledge_base_before_handoff():
+    """Verify free-form complaint matches uploaded KB via RAG-first + query expansion without premature handoff."""
+    from app.modules import knowledge as KmSvc
+
+    db = SessionLocal()
+    try:
+        doc_body = (
+            "Panduan Troubleshooting Gangguan Aplikasi Mobile.\n"
+            "Jika aplikasi mobile mengalami gangguan layanan atau kendala teknis saat login atau transaksi, "
+            "silakan bersihkan cache aplikasi, perbarui ke versi terbaru, dan pastikan koneksi internet stabil."
+        ).encode("utf-8")
+        res_doc = KmSvc.ingest_document(
+            db,
+            doc_body,
+            "troubleshooting_aplikasi_mobile.txt",
+            {"tenant_id": "TNT-RAGFIRST", "actor_id": "KM-TEST", "actor_type": "HUMAN"},
+            "CORR-INGEST-RF",
+            tenant_id="TNT-RAGFIRST",
+        )
+        assert res_doc["status"] == "ready"
+        conv = ingest(db, "WEB_CHAT", "customer-handle", "Aplikasi crash", claimed_customer_id="cust-rf", tenant="TNT-RAGFIRST")
+        conv_id = conv["conversation_id"]
+
+        result = run_turn_langgraph(
+            db=db,
+            conv_id=conv_id,
+            text="Kenapa aplikasi saya keluar sendiri terus pas mau dipakai?",
+            corr="CORR-TEST-RAGFIRST",
+            tenant_id="TNT-RAGFIRST",
+        )
+
+        assert result is not None
+        assert result.get("handoff") is False
+        assert "reply" in result and len(result["reply"]) > 0
+    finally:
+        db.close()
