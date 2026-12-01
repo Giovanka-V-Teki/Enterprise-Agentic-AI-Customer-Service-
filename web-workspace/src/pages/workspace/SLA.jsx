@@ -45,22 +45,49 @@ function OperationResult({ out, onClose }) {
   } else if (kind === 'drain') {
     title = 'Hasil Pengiriman Antrean Notifikasi (Outbox)'
     const sent = Number(data?.sent ?? data?.processed ?? 0)
-    const failed = Number(data?.failed ?? 0)
+    const failed = Number(data?.failed_attempts ?? data?.failed ?? 0)
+    const dlq = Number(data?.dead_lettered ?? 0)
     summary =
       sent === 0 && failed === 0
         ? `Pemeriksaan outbox selesai (${timeStr}). Tidak ada antrean notifikasi yang perlu dikirim saat ini.`
-        : `Pengiriman outbox selesai (${timeStr}). ${sent} notifikasi berhasil diproses${failed > 0 ? `, ${failed} gagal` : ''}.`
+        : `Pengiriman outbox selesai (${timeStr}). ${sent} berhasil dikirim${failed > 0 ? `, ${failed} gagal` : ''}${dlq > 0 ? `, ${dlq} masuk Dead-Letter` : ''}.`
     metrics = [
-      { label: 'Berhasil Diproses', value: sent, color: '#027a48' },
-      { label: 'Gagal', value: failed, color: failed > 0 ? '#b42318' : 'var(--text-secondary)' },
+      { label: 'Berhasil Dikirim', value: sent, color: '#027a48' },
+      { label: 'Percobaan Gagal', value: failed, color: failed > 0 ? '#b42318' : 'var(--text-secondary)' },
+      { label: 'Masuk Dead-Letter', value: dlq, color: dlq > 0 ? '#b42318' : 'var(--text-secondary)' },
+    ]
+  } else if (kind === 'requeue') {
+    title = 'Hasil Pengulangan Antrean Dead-Letter'
+    const requeued = Number(data?.requeued ?? 0)
+    summary =
+      requeued === 0
+        ? `Tidak ada item Dead-Letter yang perlu diulang saat ini (${timeStr}).`
+        : `${requeued} item Dead-Letter dikembalikan ke antrean PENDING untuk dicoba ulang (${timeStr}).`
+    metrics = [
+      { label: 'Dikembalikan ke Pending', value: requeued, color: '#1d4ed8' },
+      { label: 'Total Pending', value: Number(data?.pending ?? 0), color: 'var(--text-primary)' },
+      { label: 'Sisa Dead-Letter', value: Number(data?.dead_letter ?? 0), color: 'var(--text-secondary)' },
+    ]
+  } else if (kind === 'workers') {
+    title = 'Hasil Eksekusi Semua Worker (SLA + Outbox)'
+    const slaStatus = data?.sla_tick?.status || '-'
+    const obStatus = data?.outbox_drain?.status || '-'
+    summary = `Siklus worker selesai dijalankan (${timeStr}). SLA Worker: ${slaStatus}, Outbox Worker: ${obStatus}.`
+    metrics = [
+      { label: 'Status SLA Worker', value: slaStatus, color: slaStatus === 'OK' ? '#027a48' : '#b42318' },
+      { label: 'Status Outbox Worker', value: obStatus, color: obStatus === 'OK' ? '#027a48' : '#b42318' },
+      { label: 'SLA Breached Baru', value: Number(data?.sla_tick?.summary?.breached ?? 0), color: '#b42318' },
     ]
   } else if (kind === 'notify') {
     title = 'Hasil Pengiriman Notifikasi Langsung'
-    const status = data?.status || data?.state || 'TERKIRIM'
-    summary = `Notifikasi ke ${data?.target || '-'} melalui ${data?.channel || '-'} berhasil diproses (${timeStr}).`
+    const state = data?.state || data?.status || 'UNKNOWN'
+    const ok = state === 'SENT'
+    summary = ok
+      ? `Notifikasi ke ${data?.target || '-'} melalui ${data?.channel || '-'} berhasil terkirim (${timeStr}).`
+      : `Notifikasi ke ${data?.target || '-'} berstatus ${state}${data?.last_error ? ` — ${data.last_error}` : ''} (${timeStr}).`
     metrics = [
-      { label: 'Status', value: status, color: '#027a48' },
-      { label: 'Kanal', value: data?.channel || '-', color: 'var(--text-primary)' },
+      { label: 'Status Pengiriman', value: state, color: ok ? '#027a48' : '#b42318' },
+      { label: 'Provider', value: data?.provider || '-', color: 'var(--text-primary)' },
       { label: 'ID Notifikasi', value: data?.notification_id || data?.id || '-', color: 'var(--text-secondary)' },
     ]
   }
@@ -134,6 +161,7 @@ export function SLA({ role }) {
   const [out, setOut] = useState(null)
   const [busy, setBusy] = useState('')
   const [st, setSt] = useState(null)
+  const [workerRuns, setWorkerRuns] = useState([])
   const [records, setRecords] = useState([])
   const [loadingRecords, setLoadingRecords] = useState(false)
   const [f, setF] = useForm({ object_type: 'CASE', category: 'TRANSACTION_DISPUTE', severity: 'HIGH', created_at: '2026-03-06T09:30:00+00:00' })
@@ -141,6 +169,10 @@ export function SLA({ role }) {
 
   const loadSlaData = useCallback(async () => {
     try { setSt(await req('/internal/outbox-status', { role })) } catch { /* abaikan */ }
+    try {
+      const wStatus = await req('/internal/workers/status?limit=10', { role })
+      setWorkerRuns(Array.isArray(wStatus?.recent_runs) ? wStatus.recent_runs : [])
+    } catch { /* abaikan */ }
     setLoadingRecords(true)
     try {
       const rList = await req('/v1/workspace/sla/records', { role })
@@ -171,16 +203,19 @@ export function SLA({ role }) {
   const calc = () => runOp('calc', () => req('/v1/sla/calculate', { method: 'POST', role, body: f }))
   const tick = () => runOp('tick', () => req('/internal/sla-tick', { method: 'POST', role }), true)
   const drain = () => runOp('drain', () => req('/internal/outbox-drain', { method: 'POST', role }), true)
+  const requeue = () => runOp('requeue', () => req('/internal/outbox-requeue', { method: 'POST', role }), true)
+  const runWorkers = () => runOp('workers', () => req('/internal/workers/run', { method: 'POST', role }), true)
   const notify = () => runOp('notify', () => req('/v1/notifications', { method: 'POST', role, body: { ...nt } }))
 
   return (
     <>
       <Err e={e} onClose={() => setE(null)} />
       {st && (
-        <div className="grid g3">
+        <div className="grid g4">
           <Card><div className="stat"><span className="v">{records.filter(r => r.is_breached).length}</span><span className="l" style={{ color: '#b42318' }}>SLA Terlanggar (Breached)</span></div></Card>
           <Card><div className="stat"><span className="v">{records.filter(r => r.is_at_risk).length}</span><span className="l" style={{ color: '#b54708' }}>Mendekati Batas (At-Risk &lt; 2 Jam)</span></div></Card>
-          <Card><div className="stat"><span className="v">{st.pending}</span><span className="l">Notifikasi Outbox Pending</span></div></Card>
+          <Card><div className="stat"><span className="v">{st.pending}</span><span className="l">Outbox Pending</span></div></Card>
+          <Card><div className="stat"><span className="v" style={{ color: (st.dead_letter || 0) > 0 ? '#b42318' : 'inherit' }}>{st.dead_letter || 0}</span><span className="l">Outbox Dead-Letter</span></div></Card>
         </div>
       )}
 
@@ -264,14 +299,15 @@ export function SLA({ role }) {
             <div className="row"><button className="btn primary" onClick={calc} disabled={busy === 'calc'}>{busy === 'calc' ? 'Menghitung...' : 'Hitung Batas Waktu SLA'}</button></div>
           </div>
         </Card>
-        <Card title="Pemantauan SLA & Outbox" sub="Pemeriksaan status keterlambatan (Breach) dan pengiriman notifikasi.">
-          <div className="row">
+        <Card title="Pemantauan SLA & Outbox" sub="Pemeriksaan status keterlambatan (Breach), antrean outbox, dan pemulihan dead-letter.">
+          <div className="row" style={{ flexWrap: 'wrap', gap: 8 }}>
             <button className="btn primary" onClick={tick} disabled={busy === 'tick'}>{busy === 'tick' ? 'Memeriksa...' : 'Jalankan Pemeriksaan SLA'}</button>
-            <button className="btn" onClick={drain} disabled={busy === 'drain'}>{busy === 'drain' ? 'Mengirim...' : 'Kirim Antrean Notifikasi'}</button>
-            <button className="btn sm" onClick={loadSlaData} disabled={loadingRecords}>Cek Status Outbox</button>
+            <button className="btn" onClick={drain} disabled={busy === 'drain'}>{busy === 'drain' ? 'Mengirim...' : 'Kirim Antrean Outbox'}</button>
+            <button className="btn" onClick={runWorkers} disabled={busy === 'workers'}>{busy === 'workers' ? 'Menjalankan...' : 'Jalankan Semua Worker'}</button>
+            <button className="btn sm" onClick={requeue} disabled={busy === 'requeue'}>{busy === 'requeue' ? 'Mengulang...' : 'Coba Ulang Dead-Letter'}</button>
           </div>
         </Card>
-        <Card title="Kirim Notifikasi Langsung" sub="Pengiriman pesan ke kanal resmi terdaftar nasabah.">
+        <Card title="Kirim Notifikasi Langsung" sub="Pengiriman email melalui SMTP Mailpit; kanal lain tercatat jujur bila belum terkonfigurasi.">
           <div className="form">
             <label>Kanal Notifikasi<select value={nt.channel} onChange={setNt('channel')}>{['REGISTERED_EMAIL', 'REGISTERED_SMS', 'REGISTERED_PUSH', 'REGISTERED_WHATSAPP'].map((o) => <option key={o}>{o}</option>)}</select></label>
             <label>Tujuan Kontak<input value={nt.target} onChange={setNt('target')} placeholder="nasabah@example.test" /></label>
@@ -279,6 +315,52 @@ export function SLA({ role }) {
           </div>
         </Card>
       </div>
+
+      <Card
+        title={`Riwayat Eksekusi Background Worker (${workerRuns.length})`}
+        sub="Catatan eksekusi persisten untuk worker SLA dan Outbox."
+        className="mt"
+      >
+        {workerRuns.length === 0 ? (
+          <p style={{ color: 'var(--text-secondary)', fontSize: '0.875rem' }}>
+            Belum ada riwayat eksekusi worker. Klik "Jalankan Semua Worker" atau jalankan CLI worker runner.
+          </p>
+        ) : (
+          <div style={{ overflowX: 'auto' }}>
+            <table className="tbl">
+              <thead>
+                <tr>
+                  <th>ID Eksekusi</th>
+                  <th>Worker</th>
+                  <th>Status</th>
+                  <th>Waktu Mulai</th>
+                  <th>Ringkasan</th>
+                </tr>
+              </thead>
+              <tbody>
+                {workerRuns.map((w) => (
+                  <tr key={w.run_id}>
+                    <td><code>{w.run_id}</code></td>
+                    <td><strong>{w.worker_name}</strong></td>
+                    <td>
+                      <span className={`badge ${w.status === 'OK' ? 'b-blue' : 'b-red'}`}>{w.status}</span>
+                    </td>
+                    <td>{fmtTime(w.started_at)}</td>
+                    <td style={{ fontSize: 12 }}>
+                      {w.error_message
+                        ? w.error_message
+                        : Object.entries(w.summary || {})
+                            .filter(([, v]) => typeof v !== 'object')
+                            .map(([k, v]) => `${k}: ${v}`)
+                            .join(' · ') || 'OK'}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
     </>
   )
 }

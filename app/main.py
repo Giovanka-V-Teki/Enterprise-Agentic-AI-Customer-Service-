@@ -23,6 +23,8 @@ from .modules import qa_db as QaDb
 from .modules import analytics_copilot as AnaSvc
 from .modules import analytics_db as AnaDb
 from .modules import admin_service as AdminSvc
+from .modules import notification_service as NotifSvc
+from .modules import worker_runner as WorkerRunner
 from .modules import store as Store
 from .modules import outbox as Outbox
 from .modules import queue as QueueSvc
@@ -167,11 +169,30 @@ async def handoff_request(body: dict, request: Request, ctx=Depends(require_perm
 
 @app.post("/v1/notifications")
 async def notifications(body: dict, request: Request, ctx=Depends(require_perm("sla.read"))):
-    ch = body.get("channel", "")
-    if not ch.startswith("REGISTERED_"):
-        raise AppError("E_VALIDATION", "only REGISTERED_* channels allowed",
-                       customer_message_id="NOTIF.CHANNEL_INVALID")
-    return {"notification_id": "NTF-stub", "state": "QUEUED"}
+    db = SessionLocal()
+    try:
+        return NotifSvc.send_notification(
+            db,
+            tenant_id=ctx["tenant_id"],
+            actor_id=ctx["actor_id"],
+            actor_type=ctx["actor_type"],
+            corr=request.state.correlation_id,
+            channel=body.get("channel", ""),
+            target=body.get("target", ""),
+            subject=body.get("subject", "Notifikasi Layanan EAICS"),
+            body=body.get("body", "Ini adalah notifikasi resmi dari layanan EAICS."),
+            idempotency_key=body.get("idempotency_key") or request.headers.get("Idempotency-Key"),
+        )
+    finally:
+        db.close()
+
+@app.get("/v1/notifications/recent")
+async def notifications_recent(limit: int = 20, ctx=Depends(require_perm("sla.read"))):
+    db = SessionLocal()
+    try:
+        return {"items": NotifSvc.list_recent(db, ctx["tenant_id"], limit=limit)}
+    finally:
+        db.close()
 
 # ---- workspace B ----
 @app.post("/v1/cases/{case_id}/close")
@@ -585,21 +606,41 @@ async def sla_tick(request: Request, ctx=Depends(require_perm("sla.read"))):
 
 @app.get("/internal/outbox-status")
 async def outbox_status(ctx=Depends(require_perm("sla.read"))):
-    _ = ctx
     db = SessionLocal()
     try:
-        pending = Outbox.tenant_query(db, ctx["tenant_id"]).filter_by(state="PENDING").count()
-        sent = Outbox.tenant_query(db, ctx["tenant_id"]).filter_by(state="SENT").count()
-        return {"pending": pending, "sent": sent}
+        return Outbox.status_summary(db, ctx["tenant_id"])
     finally:
         db.close()
 
 @app.post("/internal/outbox-drain")
 async def outbox_drain(request: Request, ctx=Depends(require_perm("sla.read"))):
-    _ = ctx
     db = SessionLocal()
     try:
         return Outbox.drain(db, corr=request.state.correlation_id, tenant_id=ctx["tenant_id"])
+    finally:
+        db.close()
+
+@app.post("/internal/outbox-requeue")
+async def outbox_requeue(request: Request, ctx=Depends(require_perm("sla.read"))):
+    db = SessionLocal()
+    try:
+        return Outbox.requeue_dead_letters(db, tenant_id=ctx["tenant_id"], corr=request.state.correlation_id)
+    finally:
+        db.close()
+
+@app.get("/internal/workers/status")
+async def workers_status(limit: int = 20, ctx=Depends(require_perm("sla.read"))):
+    db = SessionLocal()
+    try:
+        return WorkerRunner.get_worker_status(db, tenant_id=ctx["tenant_id"], limit=limit)
+    finally:
+        db.close()
+
+@app.post("/internal/workers/run")
+async def workers_run(request: Request, ctx=Depends(require_perm("sla.read"))):
+    db = SessionLocal()
+    try:
+        return WorkerRunner.run_all_cycles(db, tenant_id=ctx["tenant_id"], corr=request.state.correlation_id)
     finally:
         db.close()
 

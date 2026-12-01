@@ -194,6 +194,8 @@ Completed implementation: `context/specs/14-administration-audit-workspace.md`. 
 - **Verification:** Adapter contract tests and controlled integration verification.
 - **Risks/open decisions:** Provider credentials/network access and operational support are external dependencies.
 
+Completed implementation: `context/specs/15-durable-integrations-workers.md`. Added durable `NotificationDeliveryRow` and `WorkerRunRow` tables in `app/modules/models.py`, upgraded `app/modules/outbox.py` with idempotent enqueue, `MAX_ATTEMPTS` dead-lettering, and `requeue_dead_letters`, replaced the `/v1/notifications` stub with truthful SMTP/unsupported-channel delivery in `app/modules/notification_service.py`, added CLI/API observable `app/modules/worker_runner.py` (`/internal/workers/{status,run}`, `/internal/outbox-requeue`), and updated `web-workspace/src/pages/workspace/SLA.jsx`.
+
 ## Unit 16 — Startup, migration, dependency, and observability hardening
 
 - **Problem:** Schema creation runs at import, migration history is minimal, dependencies are unpinned, and readiness/runtime observability need verification.
