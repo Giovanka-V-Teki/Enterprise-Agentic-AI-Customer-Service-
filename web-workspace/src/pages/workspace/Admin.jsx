@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import { req } from '../../api.js'
-import { Card, Empty, Err } from '../../shared/ui.jsx'
+import { Card, Empty, Err, RefreshBtn } from '../../shared/ui.jsx'
 
 export default function Admin({ role }) {
   const [e, setE] = useState(null)
@@ -165,9 +165,7 @@ export default function Admin({ role }) {
             Konfigurasi &amp; Integrasi Aman
           </button>
         </div>
-        <button type="button" className="btn sm" onClick={loadAll} disabled={busy === 'load'}>
-          {busy === 'load' ? 'Memuat...' : 'Muat Ulang'}
-        </button>
+        <RefreshBtn onRefresh={loadAll} label="Muat Ulang" disabled={busy === 'load'} />
       </div>
 
       {activeTab === 'tools' && (

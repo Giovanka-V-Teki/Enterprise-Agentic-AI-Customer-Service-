@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { ApiError, req } from '../../api.js'
 import { useForm } from '../../shared/useForm.js'
-import { Card, Empty, Err, Json, StateBadge } from '../../shared/ui.jsx'
+import { Card, Empty, Err, Json, RefreshBtn, StateBadge } from '../../shared/ui.jsx'
 
 function canonicalJson(val) {
   if (val === null || typeof val !== 'object') return JSON.stringify(val)
@@ -284,7 +284,7 @@ export default function Approvals({ role, session }) {
           ))}
         </div>
         <div className="row">
-          <button type="button" className="btn sm" onClick={load} disabled={!!busy}>Muat ulang</button>
+          <RefreshBtn onRefresh={load} label="Muat Ulang" disabled={!!busy} />
           <button
             type="button"
             className={`btn sm ${showRequestForm ? '' : 'primary'}`}

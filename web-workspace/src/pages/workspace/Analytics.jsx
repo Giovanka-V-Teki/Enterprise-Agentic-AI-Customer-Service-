@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import { req } from '../../api.js'
-import { Card, Empty, Err } from '../../shared/ui.jsx'
+import { Card, Empty, Err, RefreshBtn } from '../../shared/ui.jsx'
 
 const WINDOWS = [
   { key: '7', label: '7 Hari Terakhir' },
@@ -108,9 +108,7 @@ export default function Analytics({ role }) {
           ))}
         </div>
         <div className="row" style={{ gap: 6 }}>
-          <button type="button" className="btn sm" onClick={load} disabled={loading}>
-            {loading ? 'Memuat...' : 'Muat Ulang'}
-          </button>
+          <RefreshBtn onRefresh={load} label="Muat Ulang" disabled={loading} />
           <button type="button" className="btn sm" onClick={() => exportCsv('cases')} disabled={!!exporting}>
             {exporting === 'cases' ? 'Mengekspor...' : 'Export CSV Kasus'}
           </button>

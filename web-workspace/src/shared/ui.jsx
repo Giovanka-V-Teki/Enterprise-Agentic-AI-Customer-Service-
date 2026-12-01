@@ -1,4 +1,49 @@
-import React from 'react'
+import React, { useEffect, useRef, useState } from 'react'
+
+export function RefreshBtn({
+  onRefresh,
+  label = 'Muat Ulang',
+  loadingLabel = 'Memuat...',
+  doneLabel = 'Diperbarui',
+  className = 'btn sm',
+  disabled = false,
+  ...rest
+}) {
+  const [state, setState] = useState('idle') // 'idle' | 'loading' | 'done'
+  const timerRef = useRef(null)
+
+  useEffect(() => () => { if (timerRef.current) clearTimeout(timerRef.current) }, [])
+
+  const handleClick = async () => {
+    if (state === 'loading' || disabled) return
+    if (timerRef.current) clearTimeout(timerRef.current)
+    setState('loading')
+    try {
+      await Promise.resolve(onRefresh?.())
+      setState('done')
+      timerRef.current = setTimeout(() => setState('idle'), 2000)
+    } catch {
+      setState('idle')
+    }
+  }
+
+  return (
+    <button
+      type="button"
+      className={className}
+      disabled={disabled || state === 'loading'}
+      onClick={handleClick}
+      style={
+        state === 'done'
+          ? { borderColor: '#027a48', color: '#027a48', background: '#ecfdf3', whiteSpace: 'nowrap' }
+          : { whiteSpace: 'nowrap' }
+      }
+      {...rest}
+    >
+      {state === 'loading' ? `↻ ${loadingLabel}` : state === 'done' ? `✓ ${doneLabel}` : `↻ ${label}`}
+    </button>
+  )
+}
 
 export function StatePanel({ title, children }) { return <section className="state-panel" role="status"><h2>{title}</h2><p>{children}</p></section> }
 

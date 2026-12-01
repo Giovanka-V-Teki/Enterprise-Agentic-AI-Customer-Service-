@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import { req, SEVERITIES } from '../../api.js'
-import { Card, Err, Json } from '../../shared/ui.jsx'
+import { Card, Err, Json, RefreshBtn } from '../../shared/ui.jsx'
 import { useForm } from '../../shared/useForm.js'
 
 function fmtTime(val) {
@@ -222,9 +222,7 @@ export function SLA({ role }) {
       {/* Live SLA Records Table */}
       <Card title="Monitoring Komitmen Waktu Layanan (Live SLA Tracking)" sub="Pemantauan tenggat waktu respon awal dan penyelesaian tiket/kasus nasabah." wide className="mt">
         <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 10 }}>
-          <button className="btn sm" onClick={loadSlaData} disabled={loadingRecords}>
-            {loadingRecords ? 'Memuat...' : '↻ Segarkan SLA'}
-          </button>
+          <RefreshBtn onRefresh={loadSlaData} label="Segarkan SLA" disabled={loadingRecords} />
         </div>
         {records.length === 0 ? (
           <p style={{ color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Belum ada catatan SLA aktif.</p>

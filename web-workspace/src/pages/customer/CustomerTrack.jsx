@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import { req } from '../../api.js'
 import { customerConversationState, navigate } from '../../shared/navigation.js'
-import { Empty } from '../../shared/ui.jsx'
+import { Empty, RefreshBtn } from '../../shared/ui.jsx'
 
 export default function CustomerTrack() {
   const [items, setItems] = useState([])
@@ -36,7 +36,7 @@ export default function CustomerTrack() {
         <p>Pantau tiket pengaduan aktif dan riwayat percakapan layanan yang tersimpan pada akun Anda.</p>
       </div>
       <div className="row">
-        <button className="btn sm" type="button" onClick={() => load()}>Muat ulang</button>
+        <RefreshBtn onRefresh={() => load()} label="Muat Ulang" />
         <a className="btn primary" href="/customer/requests/new" onClick={(event) => { event.preventDefault(); navigate('/customer/requests/new') }}>Kirim permintaan</a>
       </div>
     </div>
