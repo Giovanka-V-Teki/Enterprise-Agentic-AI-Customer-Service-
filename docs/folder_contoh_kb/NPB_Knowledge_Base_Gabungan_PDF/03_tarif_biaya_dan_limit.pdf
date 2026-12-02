@@ -1,0 +1,102 @@
+%PDF-1.4
+1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj
+2 0 obj << /Type /Pages /Kids [5 0 R 7 0 R] /Count 2 >> endobj
+3 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >> endobj
+4 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >> endobj
+5 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 6 0 R >> endobj
+6 0 obj << /Length 3449 >> stream
+BT /F2 14 Tf 50 770 Td (Nusantara Prima Bank \(NPB\) - Tarif, Biaya, Suku Bunga, dan Limit) Tj ET
+BT /F1 10 Tf 50 742 Td (Seluruh angka dalam dokumen ini merupakan simulasi dan berlaku sebagai tabel tarif dasar) Tj ET
+BT /F1 10 Tf 50 729 Td (NPB. Ketentuan transaksi tertentu dapat memiliki batasan tambahan.) Tj ET
+BT /F2 11 Tf 50 708 Td (Biaya Produk) Tj ET
+BT /F1 10 Tf 50 692 Td (| Produk/Layanan | Biaya simulasi |) Tj ET
+BT /F1 10 Tf 50 679 Td (|---|---:|) Tj ET
+BT /F1 10 Tf 50 666 Td (| Admin NPB SimPel Plus | Rp5.000/bulan |) Tj ET
+BT /F1 10 Tf 50 653 Td (| Admin NPB Prima | Rp10.000/bulan |) Tj ET
+BT /F1 10 Tf 50 640 Td (| Admin NPB DanaKu | Rp0/bulan |) Tj ET
+BT /F1 10 Tf 50 627 Td (| Admin kartu debit | Rp3.000/bulan \(SimPel Plus/Prima\); Rp0 \(DanaKu virtual\) |) Tj ET
+BT /F1 10 Tf 50 614 Td (| Penutupan rekening | Rp25.000 \(kecuali DanaKu\) |) Tj ET
+BT /F1 10 Tf 50 601 Td (| Penggantian kartu debit rusak/hilang | Rp25.000 |) Tj ET
+BT /F1 10 Tf 50 588 Td (| Kartu debit tertelan ATM NPB | Rp0 untuk penggantian pertama |) Tj ET
+BT /F1 10 Tf 50 575 Td (| Rekening koran cetak | Rp5.000/lembar |) Tj ET
+BT /F1 10 Tf 50 562 Td (| E-statement | Rp0 |) Tj ET
+BT /F1 10 Tf 50 549 Td (| Surat keterangan/referensi bank | Rp50.000/dokumen |) Tj ET
+BT /F2 11 Tf 50 528 Td (Biaya Transaksi) Tj ET
+BT /F1 10 Tf 50 512 Td (| Transaksi | Biaya simulasi |) Tj ET
+BT /F1 10 Tf 50 499 Td (|---|---:|) Tj ET
+BT /F1 10 Tf 50 486 Td (| Transfer sesama NPB | Rp0 |) Tj ET
+BT /F1 10 Tf 50 473 Td (| Transfer antarbank reguler | Rp6.500/transaksi |) Tj ET
+BT /F1 10 Tf 50 460 Td (| BI-FAST | Rp2.500/transaksi |) Tj ET
+BT /F1 10 Tf 50 447 Td (| RTGS | Rp25.000/transaksi |) Tj ET
+BT /F1 10 Tf 50 434 Td (| Transfer internasional | Rp50.000 + biaya pihak penerima/koresponden jika ada |) Tj ET
+BT /F1 10 Tf 50 421 Td (| Tarik tunai ATM NPB | Rp0 |) Tj ET
+BT /F1 10 Tf 50 408 Td (| Tarik tunai ATM bank lain | Rp7.500 |) Tj ET
+BT /F1 10 Tf 50 395 Td (| Cek saldo ATM bank lain | Rp4.000 |) Tj ET
+BT /F1 10 Tf 50 382 Td (| Pembayaran kartu kredit melalui NPB | Rp0 |) Tj ET
+BT /F1 10 Tf 50 369 Td (| Transaksi tarik tunai kartu kredit | 4% dari transaksi, minimum Rp50.000 |) Tj ET
+BT /F2 11 Tf 50 348 Td (Bunga Tabungan) Tj ET
+BT /F1 10 Tf 50 332 Td (| Produk | Bunga per tahun \(simulasi\) |) Tj ET
+BT /F1 10 Tf 50 319 Td (|---|---:|) Tj ET
+BT /F1 10 Tf 50 306 Td (| NPB SimPel Plus | 0,25% |) Tj ET
+BT /F1 10 Tf 50 293 Td (| NPB Prima | 0,50% |) Tj ET
+BT /F1 10 Tf 50 280 Td (| NPB DanaKu | 0,10% |) Tj ET
+BT /F1 10 Tf 50 259 Td (Bunga tabungan dihitung berdasarkan saldo yang memenuhi ketentuan dan dapat dikenakan) Tj ET
+BT /F1 10 Tf 50 246 Td (pajak sesuai ketentuan simulasi yang berlaku.) Tj ET
+BT /F2 11 Tf 50 225 Td (Bunga Deposito) Tj ET
+BT /F1 10 Tf 50 209 Td (| Tenor | Bunga per tahun \(simulasi\) |) Tj ET
+BT /F1 10 Tf 50 196 Td (|---|---:|) Tj ET
+BT /F1 10 Tf 50 183 Td (| 1 bulan | 3,00% |) Tj ET
+BT /F1 10 Tf 50 170 Td (| 3 bulan | 3,25% |) Tj ET
+BT /F1 10 Tf 50 157 Td (| 6 bulan | 3,50% |) Tj ET
+BT /F1 10 Tf 50 144 Td (| 12 bulan | 3,75% |) Tj ET
+BT /F2 11 Tf 50 123 Td (Bunga Pinjaman \(indikatif\)) Tj ET
+BT /F1 10 Tf 50 107 Td (| Produk | Suku bunga simulasi |) Tj ET
+BT /F1 10 Tf 50 94 Td (|---|---|) Tj ET
+BT /F1 10 Tf 50 81 Td (| Pinjaman personal | Mulai 12% per tahun efektif, berdasarkan penilaian |) Tj ET
+BT /F1 10 Tf 50 68 Td (| KPR | Mulai 8% per tahun pada periode awal penawaran; selanjutnya mengikuti skema) Tj ET
+endstream endobj
+7 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 8 0 R >> endobj
+8 0 obj << /Length 2120 >> stream
+BT /F1 10 Tf 50 770 Td (perjanjian |) Tj ET
+BT /F2 11 Tf 50 749 Td (Limit Transaksi Harian) Tj ET
+BT /F1 10 Tf 50 733 Td (| Kanal/jenis | Limit simulasi |) Tj ET
+BT /F1 10 Tf 50 720 Td (|---|---:|) Tj ET
+BT /F1 10 Tf 50 707 Td (| Transfer sesama NPB via NPB Mobile | Rp100.000.000 |) Tj ET
+BT /F1 10 Tf 50 694 Td (| Transfer antarbank reguler via NPB Mobile | Rp50.000.000 |) Tj ET
+BT /F1 10 Tf 50 681 Td (| BI-FAST via NPB Mobile | Rp50.000.000 |) Tj ET
+BT /F1 10 Tf 50 668 Td (| Transfer via NPB Online | Rp100.000.000 |) Tj ET
+BT /F1 10 Tf 50 655 Td (| Transfer RTGS | Rp500.000.000 \(per transaksi, verifikasi tambahan\) |) Tj ET
+BT /F1 10 Tf 50 642 Td (| Tarik tunai ATM | Rp10.000.000 |) Tj ET
+BT /F1 10 Tf 50 629 Td (| Pembayaran debit | Rp25.000.000 |) Tj ET
+BT /F1 10 Tf 50 616 Td (| Transaksi kartu debit online | Rp10.000.000 |) Tj ET
+BT /F1 10 Tf 50 603 Td (| Pembayaran kartu kredit | Mengikuti limit kartu dan kanal |) Tj ET
+BT /F1 10 Tf 50 582 Td (Limit dapat berbeda berdasarkan jenis rekening, kartu, profil, status keamanan, dan) Tj ET
+BT /F1 10 Tf 50 569 Td (kanal. Limit efektif ditampilkan pada kanal transaksi atau dikonfirmasi melalui kanal) Tj ET
+BT /F1 10 Tf 50 556 Td (resmi.) Tj ET
+BT /F2 11 Tf 50 535 Td (Perubahan Limit) Tj ET
+BT /F1 10 Tf 50 519 Td (1. Buka NPB Mobile dan pilih menu pengaturan limit jika tersedia.) Tj ET
+BT /F1 10 Tf 50 506 Td (2. Pilih transaksi dan limit baru.) Tj ET
+BT /F1 10 Tf 50 493 Td (3. Lakukan verifikasi sesuai instruksi aplikasi.) Tj ET
+BT /F1 10 Tf 50 480 Td (4. Jika pilihan tidak tersedia atau permintaan ditolak, hubungi Call Center 1500-728) Tj ET
+BT /F1 10 Tf 50 467 Td (atau kunjungi cabang.) Tj ET
+BT /F1 10 Tf 50 454 Td (5. Bank dapat membatasi limit berdasarkan penilaian keamanan dan profil nasabah.) Tj ET
+BT /F2 11 Tf 50 433 Td (Catatan) Tj ET
+BT /F1 10 Tf 50 417 Td (Biaya pihak ketiga, biaya koresponden, pajak, dan biaya yang tidak tercantum dapat) Tj ET
+BT /F1 10 Tf 50 404 Td (berlaku jika dijelaskan sebelum transaksi. Jika nasabah menemukan biaya yang tidak) Tj ET
+BT /F1 10 Tf 50 391 Td (sesuai, simpan bukti dan ajukan pengaduan.) Tj ET
+endstream endobj
+xref
+0 9
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000121 00000 n 
+0000000218 00000 n 
+0000000320 00000 n 
+0000000456 00000 n 
+0000003957 00000 n 
+0000004093 00000 n 
+trailer << /Size 9 /Root 1 0 R >>
+startxref
+6265
+%%EOF

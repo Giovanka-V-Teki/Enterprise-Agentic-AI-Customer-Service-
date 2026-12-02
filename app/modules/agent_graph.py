@@ -204,6 +204,57 @@ def triage_node(state: AgentState) -> dict[str, Any]:
     }
 
 
+_STRICT_HANDOFF_REASONS = {
+    "HUMAN_REQUESTED",
+    "HUMAN_ACTION_REQUIRED",
+    "VULNERABILITY_PRIORITY",
+    "REPEATED_CONTACT",
+    "FRAUD_SUSPICION",
+    "STAFF_CONDUCT",
+}
+_STRICT_HANDOFF_INTENTS = {"CMP_FRAUD_SUSPICION", "CMP_STAFF_CONDUCT"}
+
+_ID_STOPWORDS = {
+    "saya", "aku", "kami", "mau", "ingin", "kenapa", "mengapa", "kok", "bisa",
+    "tidak", "tak", "gak", "ga", "nggak", "tolong", "mohon", "dong", "nih",
+    "ya", "yang", "yg", "di", "ke", "dari", "ini", "itu", "pada", "saat",
+    "waktu", "pas", "untuk", "dengan", "bantu", "bantuan", "punya", "ada",
+    "sudah", "sdh", "belum", "lagi", "terus", "banget", "sekali", "halo", "hai",
+}
+
+_QUERY_SYNONYMS: list[tuple[str, str]] = [
+    (r"\b(?:kepotong|terpotong|dobel|ganda|double|salah\s+potong|terdebet)\b", "salah debet sengketa transaksi refund pengembalian"),
+    (r"\b(?:gagal|pending|macet|error|eror|lemot|crash|keluar\s+sendiri|blank|loading)\b", "gangguan layanan kendala teknis troubleshooting"),
+    (r"\b(?:kartu|atm|edc|ketelan|tertelan|terblokir|blokir)\b", "kartu debit kredit blokir penggantian"),
+    (r"\b(?:biaya|potongan|ongkos|admin|tarif|charge|fee)\b", "biaya admin tarif transfer ketentuan"),
+    (r"\b(?:pin|password|sandi|lupa|terkunci|login|masuk\s+akun)\b", "akses akun verifikasi keamanan reset"),
+    (r"\b(?:komplain|keluhan|lapor|pengaduan|masalah|kendala)\b", "pengaduan penyelesaian klaim prosedur sla"),
+]
+
+
+def _is_strict_mandatory_handoff(cls: dict[str, Any]) -> bool:
+    """Only bypass Knowledge Base for safety/fraud, explicit human requests, or prohibited/high-risk actions."""
+    if cls.get("safety_flag"):
+        return True
+    if cls.get("intent_code") in _STRICT_HANDOFF_INTENTS:
+        return True
+    if cls.get("handoff_reason") in _STRICT_HANDOFF_REASONS:
+        return True
+    return False
+
+
+def _expand_retrieval_query(text: str) -> str:
+    """Normalize everyday Indonesian customer complaints into richer Knowledge Base search terms."""
+    low = (text or "").casefold()
+    tokens = [w for w in re.findall(r"[a-z0-9]+", low) if len(w) >= 3 and w not in _ID_STOPWORDS]
+    extras: list[str] = []
+    for pattern, expansion in _QUERY_SYNONYMS:
+        if re.search(pattern, low):
+            extras.append(expansion)
+    merged = " ".join(dict.fromkeys(tokens + " ".join(extras).split()))
+    return merged.strip()
+
+
 def route_after_triage(state: AgentState) -> str:
     if state.get("mode") == "DEGRADED":
         return "finish"
@@ -211,8 +262,8 @@ def route_after_triage(state: AgentState) -> str:
     cls = state.get("intent", {})
     decision = state.get("decision", "ACT")
 
-    # Mandatory handoff (human requested or safety flag triggered)
-    if decision in ("HUMAN", "HANDOFF") or cls.get("safety_flag"):
+    # Strict mandatory handoff (human requested, safety/fraud, staff conduct, or restricted human action)
+    if _is_strict_mandatory_handoff(cls):
         return "handoff_node"
 
     # Tier 4 is never executed by the AI; it becomes an approval request.
@@ -228,6 +279,10 @@ def route_after_triage(state: AgentState) -> str:
     if state.get("consent_required"):
         return "consent_node"
 
+    # RAG-First: non-mandatory HANDOFF/UNKNOWN_INTENT tries Knowledge Base before escalating to CS Agent
+    if decision in ("HUMAN", "HANDOFF"):
+        return "rag_node"
+
     # Clarification required
     if decision == "CLARIFY":
         return "clarify_node"
@@ -240,7 +295,7 @@ def route_after_triage(state: AgentState) -> str:
     if state.get("tool_name"):
         return "tool_node"
 
-    # Knowledge retrieval (default for inquiries)
+    # Knowledge retrieval (default for inquiries & complaints with KB guidance)
     return "rag_node"
 
 
@@ -523,6 +578,13 @@ def rag_node(state: AgentState) -> dict[str, Any]:
 
     try:
         r = KmSvc.search(db, retrieval_query, language="id", corr=corr, tenant_id=tenant_id)
+        if r.get("zero_result"):
+            expanded = _expand_retrieval_query(text)
+            if expanded and expanded != retrieval_query.casefold().strip():
+                r_exp = KmSvc.search(db, expanded, language="id", corr=corr, tenant_id=tenant_id)
+                if not r_exp.get("zero_result"):
+                    retrieval_query = expanded
+                    r = r_exp
         if r.get("zero_result") and prior_question:
             effective_question = (
                 f"Pertanyaan saat ini: {text}\n"
