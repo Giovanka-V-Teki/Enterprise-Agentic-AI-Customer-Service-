@@ -42,6 +42,9 @@ export function UniversalLogin() {
 
   return (
     <section className="customer-auth">
+      <div className="login-brand-badge">
+        <img src="/v-teki-logo.webp" alt="V-TEKI IT & Business Consulting" />
+      </div>
       <p className="eyebrow"><span className="eyebrow-rule" />PORTAL LAYANAN</p>
       <h2>Masuk ke Akun Anda</h2>
       <p className="auth-intro">Silakan masuk menggunakan nama pengguna dan kata sandi yang telah terdaftar.</p>

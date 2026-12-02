@@ -108,19 +108,30 @@ export default function App() {
     <a className="skip-link" href="#main-content">Lewati ke konten</a>
     {menuOpen && <button className="nav-scrim" aria-label="Tutup navigasi" onClick={() => setMenuOpen(false)} />}
     <aside className="product-sidebar" aria-label={customerShell ? 'Navigasi portal pelanggan' : 'Navigasi ruang kerja'}>
-      <a href="/" onClick={(e) => { e.preventDefault(); navigate('/') }} className="product-brand">
-        <span className="product-mark" aria-hidden="true">E</span>
-        <span className="brand-copy"><strong>EAICS</strong><small>Enterprise service desk</small></span>
+      <a href="/" onClick={(e) => { e.preventDefault(); navigate('/') }} className="product-brand vteki-brand" title="V-TEKI — Enterprise Agentic AI Customer Service">
+        <img src="/v-teki-logo.webp" alt="V-TEKI IT & Business Consulting" className="brand-logo-img" />
+        <div className="brand-divider" aria-hidden="true" />
+        <span className="brand-copy">
+          <strong>Enterprise Agentic AI</strong>
+          <small>FROM INQUIRY TO RESOLUTION</small>
+        </span>
       </a>
       <div className="sidebar-section-label">{customerShell ? 'PORTAL PELANGGAN' : 'RUANG KERJA'}</div>
       <nav ref={navRef} id="primary-navigation" className="primary-navigation" aria-label={customerShell ? 'Navigasi pelanggan' : 'Navigasi staf'}>
         {navItems.map(([href, label], index) => <a className="nav-item" key={href} href={href} title={label} aria-current={path === href ? 'page' : undefined} onClick={(e) => { e.preventDefault(); navigate(href) }}>
-          <span className="nav-index" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span><span className="nav-copy">{label}</span><span className="nav-arrow" aria-hidden="true">↗</span>
+          <span className="nav-index" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span><span className="nav-copy">{label}</span><span className="nav-arrow" aria-hidden="true">›</span>
         </a>)}
         {customerShell && !session && <a className="nav-item nav-login" href="/customer/login" title="Masuk" aria-current={path === '/customer/login' || path === '/login' ? 'page' : undefined} onClick={(e) => { e.preventDefault(); navigate('/customer/login') }}>
-          <span className="nav-index" aria-hidden="true">↳</span><span className="nav-copy">Masuk akun</span><span className="nav-arrow" aria-hidden="true">↗</span>
+          <span className="nav-index" aria-hidden="true">↳</span><span className="nav-copy">Masuk akun</span><span className="nav-arrow" aria-hidden="true">›</span>
         </a>}
       </nav>
+
+      <div className="sidebar-journey" aria-hidden="true">
+        <div className="journey-title">SERVICE JOURNEY</div>
+        <div className="journey-flow">
+          <span>Chat</span> → <span>Detect</span> → <span>Retrieve</span> → <strong>Decide</strong> → <span>Act</span> → <span>Resolve</span>
+        </div>
+      </div>
 
       <div className="sidebar-bottom">
         <div className="sidebar-account-mark" aria-hidden="true">{customerShell ? 'C' : (role || 'S').slice(0, 1).toUpperCase()}</div>
@@ -133,17 +144,35 @@ export default function App() {
         <div className="header-leading">
           <button ref={menuButtonRef} className="menu-toggle" aria-expanded={menuOpen} aria-controls="primary-navigation" onClick={() => setMenuOpen((v) => !v)} aria-label={menuOpen ? 'Tutup navigasi' : 'Buka navigasi'}><span aria-hidden="true">{menuOpen ? '×' : '☰'}</span></button>
           <button className="collapse-toggle" aria-expanded={!navCollapsed} aria-label={navCollapsed ? 'Perluas navigasi' : 'Perkecil navigasi'} title={navCollapsed ? 'Perluas navigasi' : 'Perkecil navigasi'} onClick={() => setNavCollapsed((v) => !v)}><span aria-hidden="true">{navCollapsed ? '»' : '«'}</span></button>
-          <div className="header-context"><span className="header-kicker">{customerShell ? 'EAICS / LAYANAN PELANGGAN' : `EAICS / ${(role || 'WORKSPACE').replaceAll('_', ' ').toUpperCase()}`}</span><span className="header-title">{isPublic ? 'Pusat bantuan' : title}</span></div>
+          <div className="header-context">
+            <span className="header-title">{isPublic ? 'Nusantara Prima Bank · Pusat Bantuan' : title}</span>
+          </div>
         </div>
         <div className="header-trailing">
-          <span className="header-environment"><span className="environment-dot" aria-hidden="true" />{session ? 'Sesi aktif' : customerShell ? 'Portal publik' : 'Akses terbatas'}</span>
+          <span className="vteki-pill-dark"><span className="environment-dot" aria-hidden="true" />{session ? 'LIVE SESSION' : 'PUBLIC PORTAL'}</span>
+          <span className="vteki-pill-soft">{customerShell ? 'PORTAL NASABAH' : (role || 'WORKSPACE').replaceAll('_', ' ').toUpperCase()}</span>
+          {session && (
+            <button type="button" className="btn sm" onClick={() => { devCustomerLogout(); navigate('/') }}>
+              Keluar
+            </button>
+          )}
         </div>
       </header>
       <main id="main-content" className="product-main">
-        {!isPublic && <div className="page-heading"><a href="/" onClick={(e) => { e.preventDefault(); navigate('/') }}>Beranda</a><span aria-hidden="true">/</span><h1>{title}</h1></div>}
+        {!isPublic && (
+          <div className="page-heading-vteki">
+            <div className="page-heading-meta">
+              <a href="/" onClick={(e) => { e.preventDefault(); navigate('/') }}>BERANDA</a>
+              <span aria-hidden="true">/</span>
+              <span className="page-heading-kicker">{(role || 'WORKSPACE').replaceAll('_', ' ').toUpperCase()}</span>
+              <span className="vteki-data-tag">OPERATIONAL DATA</span>
+            </div>
+            <h1>{title}</h1>
+          </div>
+        )}
         {content}
       </main>
-      <footer className="product-footer"><span>EAICS</span><span>·</span><span>Pengalaman layanan yang lebih jelas</span></footer>
+      <footer className="product-footer"><span>V-TEKI Enterprise Agentic AI</span><span>·</span><span>Nusantara Prima Bank (NPB) Service Desk</span></footer>
     </div>
   </div>
 }
