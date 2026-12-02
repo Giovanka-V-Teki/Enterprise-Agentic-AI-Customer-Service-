@@ -1,0 +1,382 @@
+/* ==========================================================================
+   V-TEKI Unified Spacing, Padding & Card Consistency Across ALL Pages
+   Loaded last in app.css so Customer Portal, Knowledge Manager, Email Inbox,
+   and all Staff Workspaces share one cohesive visual rhythm.
+   ========================================================================== */
+
+/* 1. Customer Portal Pages (Home, Chat, Request, Track, History, Account) */
+.customer-home {
+  max-width: 1260px;
+}
+.customer-intro {
+  padding: clamp(20px, 4vw, 44px) 0 36px;
+  gap: clamp(24px, 5vw, 64px);
+}
+.customer-actions {
+  gap: 18px;
+}
+.customer-chat {
+  max-width: 1040px;
+}
+.customer-transcript {
+  padding: 22px 24px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+.customer-composer {
+  margin-top: 16px;
+  padding: 16px 18px 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+}
+.customer-history,
+.customer-work-page {
+  width: min(100%, 1040px);
+  max-width: 1040px;
+  padding: 24px 26px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+.customer-page-intro {
+  margin: 0 0 22px;
+}
+.customer-list-heading,
+.customer-track-intro {
+  margin-bottom: 18px;
+  gap: 16px;
+}
+.customer-request-form {
+  gap: 14px;
+  padding-top: 20px;
+}
+.customer-form-actions {
+  margin-top: 18px;
+}
+
+/* 2. Knowledge Base Manager (/knowledge) */
+.km-workspace {
+  gap: 20px;
+}
+.km-stats-row {
+  gap: 18px;
+}
+.km-stat-box {
+  padding: 20px 22px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  gap: 5px;
+}
+.km-card {
+  padding: 22px 24px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+.km-card-header {
+  margin-bottom: 18px;
+  gap: 14px;
+}
+.km-controls {
+  margin-bottom: 16px;
+  padding-bottom: 16px;
+  gap: 14px;
+}
+.km-tabs {
+  padding: 4px;
+  border-radius: 8px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+}
+.km-tab-btn {
+  padding: 8px 16px;
+  border-radius: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.km-tab-btn.active {
+  background: #0f172a;
+  color: #ffffff;
+}
+.km-pill {
+  padding: 6px 13px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.km-pill.active {
+  background: #0f172a;
+  border-color: #0f172a;
+  color: #ffffff;
+}
+
+/* 3. Email Channel Inbox (/agent/email) */
+.email-channel-page {
+  display: grid;
+  gap: 20px;
+}
+.email-channel-heading {
+  padding: 20px 24px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+.email-channel-grid {
+  gap: 18px;
+}
+.email-thread-list,
+.email-thread-detail,
+.email-simulator {
+  padding: 20px 22px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+/* 4. Supervisor Dashboard & Agent Workbench */
+.dashboard-hero {
+  padding: 24px 26px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  margin-bottom: 20px;
+}
+.agent-reply-form {
+  padding: 22px 24px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  gap: 14px;
+}
+.agent-linked-work-grid {
+  gap: 18px;
+  margin-top: 20px;
+}
+
+/* 5. Responsive Safeguards Across All Custom Pages */
+@media (max-width: 1100px) {
+  .km-stats-row,
+  .customer-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .customer-intro,
+  .agent-linked-work-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .km-stats-row,
+  .customer-actions {
+    grid-template-columns: 1fr;
+  }
+  .customer-history,
+  .customer-work-page,
+  .km-card,
+  .email-thread-list,
+  .email-thread-detail,
+  .email-simulator,
+  .dashboard-hero {
+    padding: 16px;
+  }
+}
+
+/* 2b. Knowledge Base Manager — Complete Spacing & V-TEKI Alignment */
+.km-workspace {
+  display: grid;
+  gap: 20px;
+}
+.km-section-tabs {
+  display: inline-flex;
+  padding: 5px;
+  gap: 6px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  margin-bottom: 4px;
+}
+.km-section-tabs .km-tab-btn {
+  padding: 8px 16px;
+  border-radius: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #475569;
+}
+.km-section-tabs .km-tab-btn.active {
+  background: #0f172a;
+  color: #ffffff;
+}
+.km-topbar {
+  margin-bottom: 4px;
+  gap: 16px;
+}
+.km-view-header {
+  padding: 18px 22px;
+  margin-bottom: 18px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #ffffff;
+}
+.km-back-btn {
+  border-radius: 6px;
+  padding: 7px 14px;
+}
+.km-dropzone {
+  padding: 32px 24px;
+  border-radius: 10px;
+  margin-top: 6px;
+}
+.km-file-preview {
+  padding: 14px 18px;
+  border-radius: 8px;
+  margin-top: 16px;
+}
+.km-search-box input {
+  padding-left: 34px !important;
+}
+.km-search-icon {
+  left: 12px;
+}
+.km-filter-pills {
+  gap: 8px;
+}
+.km-version-list {
+  gap: 12px;
+  margin-top: 12px;
+}
+.km-version-item {
+  padding: 16px 18px;
+  border-radius: 8px;
+}
+.km-retrieval-card {
+  padding: 16px 18px;
+  border-radius: 8px;
+  margin-top: 12px;
+}
+.km-modal-dialog {
+  padding: 26px 28px;
+  border-radius: 12px;
+  gap: 18px;
+}
+
+/* 6. Prevent ANY Whole-Page Horizontal Swipe / Overflow (Especially /knowledge) */
+html,
+body,
+.product-shell,
+.product-mainframe,
+.product-main {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+.product-mainframe,
+.product-main,
+.km-workspace,
+.km-workspace > *,
+.km-card,
+.card,
+.grid > *,
+.split > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.km-workspace {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.km-card {
+  overflow: hidden;
+}
+
+.km-card table.tbl {
+  width: 100%;
+}
+
+/* 7. V-TEKI Premium Brand Banner on Customer Home Quick-Menu Card */
+.welcome-brand-banner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  margin-bottom: 18px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #0c1829 0%, #132846 62%, #0a4b8f 100%);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  box-shadow: 0 8px 20px rgba(12, 24, 41, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+.welcome-brand-banner::after {
+  content: '';
+  position: absolute;
+  right: -28px;
+  top: -28px;
+  width: 110px;
+  height: 110px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.26) 0%, transparent 70%);
+  pointer-events: none;
+}
+.welcome-brand-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  position: relative;
+  z-index: 1;
+}
+.welcome-brand-logo {
+  height: 38px;
+  width: auto;
+  display: block;
+  object-fit: contain;
+  flex-shrink: 0;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.35));
+}
+.welcome-brand-meta {
+  display: grid;
+  gap: 1px;
+  padding-left: 11px;
+  border-left: 1px solid rgba(255, 255, 255, 0.16);
+}
+.welcome-brand-title {
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+.welcome-brand-sub {
+  color: #93c5fd;
+  font-size: 10.5px;
+  font-weight: 500;
+}
+.welcome-ai-chip {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.65);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  color: #e0f2fe;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+.welcome-ai-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #10b981;
+  box-shadow: 0 0 8px #10b981;
+}

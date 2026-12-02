@@ -182,3 +182,493 @@ pre.dump { max-height: 320px; overflow: auto; padding: 13px; border-radius: 6px;
 @keyframes message-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes skeleton-shift { to { background-position: -220% 0; } }
 
+
+
+/* V-TEKI Brand Logo */
+.product-brand .brand-logo-img {
+  height: 36px;
+  width: auto;
+  max-width: 112px;
+  object-fit: contain;
+  display: block;
+  flex-shrink: 0;
+}
+.product-shell.nav-collapsed .product-brand .brand-logo-img {
+  height: 26px;
+  max-width: 44px;
+}
+.login-brand-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 10px 18px;
+  margin-bottom: 16px;
+  border-radius: 10px;
+  background: #0b1523;
+  box-shadow: 0 4px 12px rgba(11, 21, 35, 0.14);
+}
+.login-brand-badge img {
+  height: 44px;
+  width: auto;
+  display: block;
+  object-fit: contain;
+}
+
+
+/* ==========================================================================
+   V-TEKI Industrial Decision Intelligence Design System Alignment
+   ========================================================================== */
+:root {
+  --canvas: #f4f7fa;
+  --line: #e2e8f0;
+  --line-strong: #cbd5e1;
+  --ink: #0f172a;
+  --ink-soft: #334155;
+  --muted: #64748b;
+  --sidebar: #0c1829;
+  --sidebar-soft: #13253e;
+  --sidebar-border: #192d4a;
+  --sidebar-text: #94a3b8;
+  --sidebar-active: #38bdf8;
+  --electric-blue: #006ad2;
+  --vteki-teal: #00897b;
+}
+
+.product-sidebar {
+  background: var(--sidebar);
+  padding: 20px 16px 16px;
+}
+
+.product-brand.vteki-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 2px 6px 4px;
+}
+.product-brand.vteki-brand .brand-logo-img {
+  height: 58px;
+  width: auto;
+  max-width: 148px;
+  object-fit: contain;
+}
+.product-brand.vteki-brand .brand-divider {
+  width: 100%;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.08);
+}
+.product-brand.vteki-brand .brand-copy {
+  display: grid;
+  gap: 3px;
+}
+.product-brand.vteki-brand .brand-copy strong {
+  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.product-brand.vteki-brand .brand-copy small {
+  color: #3b9eff;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.product-shell.nav-collapsed .product-brand.vteki-brand {
+  align-items: center;
+  padding: 2px 0;
+}
+.product-shell.nav-collapsed .product-brand.vteki-brand .brand-logo-img {
+  height: 30px;
+  max-width: 48px;
+}
+.product-shell.nav-collapsed .brand-divider,
+.product-shell.nav-collapsed .sidebar-journey {
+  display: none;
+}
+
+.sidebar-section-label {
+  margin: 22px 8px 8px;
+  color: #475f80;
+  font-size: 9.5px;
+}
+
+.nav-item {
+  min-height: 40px;
+  border-radius: 6px;
+  color: #94a3b8;
+  font-size: 13px;
+}
+.nav-item:hover {
+  background: rgba(255, 255, 255, 0.05);
+  color: #f8fafc;
+  transform: none;
+}
+.nav-item[aria-current="page"] {
+  background: #132642;
+  border-color: rgba(56, 189, 248, 0.16);
+  color: #ffffff;
+  font-weight: 600;
+  box-shadow: inset -3px 0 0 #38bdf8;
+}
+.nav-item[aria-current="page"] .nav-index {
+  color: #38bdf8;
+}
+
+.sidebar-journey {
+  margin-top: auto;
+  margin-bottom: 12px;
+  padding: 12px 13px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(255, 255, 255, 0.025);
+}
+.sidebar-journey .journey-title {
+  color: #3b9eff;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  margin-bottom: 6px;
+}
+.sidebar-journey .journey-flow {
+  color: #94a3b8;
+  font-size: 11px;
+  line-height: 1.55;
+}
+.sidebar-journey .journey-flow strong {
+  color: #ffffff;
+  font-weight: 700;
+}
+.sidebar-bottom {
+  margin-top: 0;
+}
+
+.vteki-env-bar {
+  background: #0b6ce0;
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 500;
+  text-align: center;
+  padding: 6px 16px;
+  letter-spacing: 0.01em;
+}
+
+.product-header {
+  min-height: 58px;
+  padding: 8px clamp(18px, 3vw, 36px);
+  background: #ffffff;
+  border-bottom: 1px solid #e2e8f0;
+  backdrop-filter: none;
+}
+.header-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.vteki-pill-dark {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
+  border-radius: 6px;
+  background: #0f172a;
+  color: #ffffff;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+.vteki-pill-soft {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 11px;
+  border-radius: 6px;
+  background: #f3e8ff;
+  color: #6b21a8;
+  border: 1px solid #e9d5ff;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+
+.product-main {
+  padding: 24px clamp(18px, 3vw, 36px) 56px;
+}
+
+.page-heading-vteki {
+  margin: 0 0 20px;
+}
+.page-heading-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #64748b;
+}
+.page-heading-meta a {
+  color: #006ad2;
+  text-decoration: none;
+}
+.page-heading-meta a:hover {
+  text-decoration: underline;
+}
+.page-heading-kicker {
+  color: #006ad2;
+}
+.vteki-data-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 4px;
+  border: 1px solid #e2e8f0;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+.page-heading-vteki h1 {
+  margin: 0;
+  color: #0f172a;
+  font-size: clamp(22px, 2.5vw, 28px);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+}
+
+.card {
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+.badge {
+  border-radius: 5px;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.btn {
+  border-radius: 6px;
+}
+.approval-pill {
+  border-radius: 6px !important;
+  border: 1px solid #e2e8f0 !important;
+  background: #ffffff;
+  color: #475569;
+  font-weight: 600;
+}
+.approval-pill.active {
+  background: #0f172a !important;
+  border-color: #0f172a !important;
+  color: #ffffff !important;
+}
+
+/* Compact fit for Universal Login card */
+.customer-auth {
+  margin: 8px auto 16px !important;
+  padding: 24px 28px !important;
+}
+.login-brand-badge {
+  padding: 8px 14px;
+  margin-bottom: 12px;
+}
+.login-brand-badge img {
+  height: 36px;
+}
+.customer-auth h2 {
+  margin-bottom: 4px;
+}
+.customer-auth .auth-intro {
+  margin-bottom: 14px;
+}
+
+/* Flexible full-height sidebar without bottom clipping or gaps */
+.product-sidebar {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  min-height: 100dvh;
+  max-height: 100dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.3) transparent;
+}
+.product-sidebar .primary-navigation {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  align-content: start;
+  padding-right: 2px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.25) transparent;
+}
+.product-sidebar .sidebar-journey,
+.product-sidebar .sidebar-bottom {
+  flex-shrink: 0;
+}
+
+/* ==========================================================================
+   Global Page Spacing, Padding & Vertical Rhythm Polish (All Pages)
+   ========================================================================== */
+.product-main {
+  padding: 28px clamp(20px, 3.2vw, 40px) 60px;
+}
+
+.page-heading-vteki {
+  margin: 0 0 24px;
+}
+
+.grid {
+  gap: 18px;
+}
+.split {
+  gap: 18px;
+}
+.mt {
+  margin-top: 20px;
+}
+.row {
+  gap: 10px;
+}
+
+.card {
+  padding: 22px 24px;
+}
+.card + .card {
+  margin-top: 20px;
+}
+.grid .card + .card,
+.split .card + .card {
+  margin-top: 0;
+}
+.card h3 {
+  margin: 0 0 6px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.card .sub,
+.sub {
+  margin: 0 0 16px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.stat {
+  gap: 5px;
+}
+.stat .v {
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.15;
+  margin-bottom: 2px;
+}
+.stat .l {
+  font-size: 12px;
+  font-weight: 600;
+}
+.stat .d {
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.approval-filter-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 20px;
+  margin-bottom: 18px;
+}
+.approval-pill {
+  padding: 7px 14px;
+  font-size: 12.5px;
+  min-height: 36px;
+}
+
+.form {
+  gap: 16px;
+}
+.form2 {
+  gap: 14px;
+}
+.form label,
+.customer-auth label {
+  gap: 6px;
+  font-size: 12px;
+}
+.form input,
+.form textarea,
+.form select,
+input,
+textarea,
+select {
+  min-height: 40px;
+  padding: 9px 12px;
+}
+
+.btn {
+  min-height: 38px;
+  padding: 8px 15px;
+  font-size: 12.5px;
+}
+.btn.sm {
+  min-height: 32px;
+  padding: 6px 12px;
+  font-size: 12px;
+}
+
+.alert {
+  margin: 0 0 18px;
+  padding: 13px 16px;
+  font-size: 13px;
+}
+.empty {
+  padding: 32px 20px;
+  font-size: 13px;
+}
+
+.tbl th {
+  padding: 12px 16px;
+}
+.tbl td {
+  padding: 14px 16px;
+}
+
+.product-footer {
+  margin-top: 24px;
+  padding: 18px 24px;
+}
+
+@media (max-width: 1100px) {
+  .g4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .g3,
+  .split {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .product-main {
+    padding: 18px 14px 44px;
+  }
+  .card {
+    padding: 16px 16px;
+  }
+  .g4,
+  .g2,
+  .form2 {
+    grid-template-columns: 1fr;
+  }
+  .tbl th,
+  .tbl td {
+    padding: 10px 12px;
+  }
+}

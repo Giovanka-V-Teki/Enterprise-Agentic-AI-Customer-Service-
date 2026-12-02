@@ -16,7 +16,16 @@ export default function CustomerHome() {
         </div>
       </div>
       <aside className="welcome-panel" aria-label="Layanan Utama">
-        <div className="welcome-panel-top"><span className="panel-index">PORTAL</span><span className="panel-mark" aria-hidden="true">★</span></div>
+        <div className="welcome-brand-banner">
+          <div className="welcome-brand-left">
+            <img src="/v-teki-logo.webp" alt="V-TEKI IT & Business Consulting" className="welcome-brand-logo" />
+            <div className="welcome-brand-meta">
+              <span className="welcome-brand-title">EAICS PORTAL</span>
+              <span className="welcome-brand-sub">Nusantara Prima Bank</span>
+            </div>
+          </div>
+          <span className="welcome-ai-chip"><span className="welcome-ai-dot" aria-hidden="true" />AI READY</span>
+        </div>
         <p className="eyebrow">MENU CEPAT</p>
         <h2>Apa yang Anda butuhkan?</h2>
         <p className="welcome-panel-copy">Pilih layanan di bawah ini. Anda dapat bertanya langsung ke AI atau mendaftarkan pengaduan resmi.</p>
