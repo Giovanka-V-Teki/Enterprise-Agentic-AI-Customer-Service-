@@ -1,0 +1,2 @@
+Panduan Troubleshooting Gangguan Aplikasi Mobile.
+Jika aplikasi mobile mengalami gangguan layanan atau kendala teknis saat login atau transaksi, silakan bersihkan cache aplikasi, perbarui ke versi terbaru, dan pastikan koneksi internet stabil.

@@ -1,0 +1,4 @@
+[2m19.31.15[22m [31m[1m[vite][22m[39m [31mhttp proxy error: /v1/conversations/CNV-FG6K4DAN1TDX3BVC737RXCQKF4/read-model?limit=100[39m
+AggregateError [ECONNREFUSED]: 
+    at internalConnectMultiple (node:net:1139:18)
+    at afterConnectMultiple (node:net:1714:7)

@@ -121,3 +121,87 @@ def test_rag_first_resolves_everyday_complaint_from_knowledge_base_before_handof
         assert "reply" in result and len(result["reply"]) > 0
     finally:
         db.close()
+
+
+def test_paraphrased_company_question_resolves_without_raw_markdown():
+    """Verify 'ini perusahaan apa?' matches bank profile KB and strips raw Markdown symbols."""
+    from app.modules import knowledge as KmSvc
+
+    db = SessionLocal()
+    try:
+        doc_body = (
+            "# Nusantara Prima Bank (NPB) - Profil dan Kontak\n"
+            "## Profil Bank\n"
+            "Nusantara Prima Bank (NPB) adalah bank umum konvensional fiktif.\n"
+            "## Visi dan Misi\n"
+            "**Visi:** Menjadi bank digital yang aman dan tepercaya."
+        ).encode("utf-8")
+        res_doc = KmSvc.ingest_document(
+            db,
+            doc_body,
+            "01_profil_dan_kontak_bank.md",
+            {"tenant_id": "TNT-PROFILE", "actor_id": "KM-TEST", "actor_type": "HUMAN"},
+            "CORR-INGEST-PROF",
+            tenant_id="TNT-PROFILE",
+        )
+        assert res_doc["status"] == "ready"
+        conv = ingest(db, "WEB_CHAT", "customer-handle", "Profil", claimed_customer_id="cust-p", tenant="TNT-PROFILE")
+
+        result = run_turn_langgraph(
+            db=db,
+            conv_id=conv["conversation_id"],
+            text="ini perusahaan apa?",
+            corr="CORR-TEST-PROFILE",
+            tenant_id="TNT-PROFILE",
+        )
+
+        assert result.get("handoff") is False
+        assert "Nusantara Prima Bank" in result.get("reply", "")
+        assert "##" not in result.get("reply", "")
+        assert "**" not in result.get("reply", "")
+    finally:
+        db.close()
+
+
+def test_kb_aware_llm_query_rewriting_resolves_unforeseen_slang(monkeypatch):
+    """Verify Tier-3 KB-aware LLM query rewriting catches slang not in static synonyms."""
+    from app.modules import agent_graph as Ag
+    from app.modules import knowledge as KmSvc
+
+    db = SessionLocal()
+    try:
+        doc_body = (
+            "Prosedur Pengaduan Sengketa Transaksi.\n"
+            "Jika dana belum masuk ke rekening tujuan, siapkan bukti transaksi dan nomor referensi."
+        ).encode("utf-8")
+        res_doc = KmSvc.ingest_document(
+            db,
+            doc_body,
+            "05_prosedur_komplain_sengketa_sla.md",
+            {"tenant_id": "TNT-REWRITE", "actor_id": "KM-TEST", "actor_type": "HUMAN"},
+            "CORR-INGEST-RW",
+            tenant_id="TNT-REWRITE",
+        )
+        assert res_doc["status"] == "ready"
+        seen_titles: list[str] = []
+
+        def fake_rewrite(text: str, titles: list[str]) -> str:
+            seen_titles.extend(titles)
+            return "pengaduan sengketa transaksi dana rekening"
+
+        monkeypatch.setattr(Ag, "_llm_rewrite_kb_query", fake_rewrite)
+        conv = ingest(db, "WEB_CHAT", "customer-handle", "Slang", claimed_customer_id="cust-rw", tenant="TNT-REWRITE")
+
+        result = run_turn_langgraph(
+            db=db,
+            conv_id=conv["conversation_id"],
+            text="duit saya nyangkut di awang-awang nih",
+            corr="CORR-TEST-REWRITE",
+            tenant_id="TNT-REWRITE",
+        )
+
+        assert len(seen_titles) >= 1
+        assert result.get("handoff") is False
+        assert "reply" in result and len(result["reply"]) > 0
+    finally:
+        db.close()

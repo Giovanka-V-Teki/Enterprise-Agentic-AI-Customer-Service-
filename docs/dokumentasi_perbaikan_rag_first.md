@@ -47,3 +47,16 @@ Selain itu, pencarian leksikal langsung pada kalimat percakapan panjang berisiko
 ## 4. Verifikasi
 - `tests/test_agent_graph.py::test_rag_first_resolves_everyday_complaint_from_knowledge_base_before_handoff`
 - Regresi penuh: `tests/test_agent_graph.py`, `tests/test_rag_chat.py`, `tests/test_customer_conversations.py`, `tests/test_customer_complaints.py`.
+
+
+---
+
+## 5. Peningkatan Lanjutan — *KB-Aware LLM Query Rewriting* (Tier 3)
+Agar sistem tidak bergantung pada penambahan daftar sinonim manual satu per satu untuk ribuan variasi bahasa/slang nasabah:
+- Ditambahkan `_list_tenant_kb_titles(db, tenant_id)` dan `_llm_rewrite_kb_query(text, kb_titles)` di `app/modules/agent_graph.py`.
+- Alur pencarian di `rag_node` kini berjalan bertingkat (4 lapis):
+  1. **Lapis 1 (Cepat, 0ms ekstra):** Pencarian langsung pada teks asli nasabah.
+  2. **Lapis 2 (Offline/Deterministik):** Ekspansi sinonim & hapus *stopwords* (`_expand_retrieval_query`).
+  3. **Lapis 3 (*KB-Aware LLM Query Rewriting* via Gemini):** Jika masih `0` hasil dan `LLM_PROVIDER=gemini` aktif, Gemini membaca daftar judul dokumen KB yang tersedia di tenant dan mengubah bahasa bebas/slang/typo nasabah menjadi 3–6 kata kunci pencarian baku yang relevan (atau `NONE` jika memang di luar cakupan KB).
+  4. **Lapis 4 (Konteks Lanjutan):** Menggunakan pertanyaan nasabah sebelumnya jika berupa pertanyaan tindak lanjut.
+- Ditambahkan pembersihan simbol Markdown mentah (`#`, `##`, `**`, `` ` ``) pada `_reflow_document_text()` agar jawaban dari file `.md` tampil bersih dan ramah manusia.

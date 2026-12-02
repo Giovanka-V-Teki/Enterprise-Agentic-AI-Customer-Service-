@@ -223,11 +223,16 @@ _ID_STOPWORDS = {
 }
 
 _QUERY_SYNONYMS: list[tuple[str, str]] = [
+    (r"\b(?:perusahaan|instansi|kantor|bank\s+apa|siapa\s+kalian|tentang\s+kalian|tentang\s+kami|profil)\b", "profil bank sejarah visi misi kontak layanan"),
+    (r"\b(?:hubungi|kontak|call\s+center|alamat|jam\s+buka|jam\s+kerja|operasional|cabang)\b", "kontak call center email jam operasional cabang"),
+    (r"\b(?:produk|tabungan|deposito|pinjaman|kredit|rekening|buka\s+rekening)\b", "produk layanan tabungan deposito kredit syarat rekening"),
+    (r"\b(?:salah\s+transfer|salah\s+kirim|salah\s+rekening|salah\s+nominal)\b", "salah transfer pengaduan rekening tujuan verifikasi"),
     (r"\b(?:kepotong|terpotong|dobel|ganda|double|salah\s+potong|terdebet)\b", "salah debet sengketa transaksi refund pengembalian"),
     (r"\b(?:gagal|pending|macet|error|eror|lemot|crash|keluar\s+sendiri|blank|loading)\b", "gangguan layanan kendala teknis troubleshooting"),
     (r"\b(?:kartu|atm|edc|ketelan|tertelan|terblokir|blokir)\b", "kartu debit kredit blokir penggantian"),
-    (r"\b(?:biaya|potongan|ongkos|admin|tarif|charge|fee)\b", "biaya admin tarif transfer ketentuan"),
-    (r"\b(?:pin|password|sandi|lupa|terkunci|login|masuk\s+akun)\b", "akses akun verifikasi keamanan reset"),
+    (r"\b(?:biaya|potongan|ongkos|admin|tarif|charge|fee|limit|batas)\b", "biaya admin tarif transfer limit ketentuan"),
+    (r"\b(?:pin|password|sandi|lupa|terkunci|login|masuk\s+akun|otp)\b", "akses akun verifikasi keamanan otp reset"),
+    (r"\b(?:privasi|data\s+pribadi|ojk|regulasi|hak\s+nasabah)\b", "privasi perlindungan data hak nasabah regulasi ojk"),
     (r"\b(?:komplain|keluhan|lapor|pengaduan|masalah|kendala)\b", "pengaduan penyelesaian klaim prosedur sla"),
 ]
 
@@ -255,6 +260,95 @@ def _expand_retrieval_query(text: str) -> str:
     return merged.strip()
 
 
+def _list_tenant_kb_titles(db: Session, tenant_id: str, limit: int = 30) -> list[str]:
+    """List customer-visible ready document & published article titles for KB-aware query rewriting."""
+    from .models_a import KnowledgeArticleRow, KnowledgeDocumentRow
+
+    titles: list[str] = []
+    docs = (
+        db.query(KnowledgeDocumentRow.title, KnowledgeDocumentRow.original_filename)
+        .filter_by(tenant_id=tenant_id, status="ready")
+        .limit(limit)
+        .all()
+    )
+    internal_markers = ("alih_tangan", "cara_kerja_chatbot", "panduan_sapaan", "internal", "cs_agent", "supervisor")
+    for title, fname in docs:
+        low_name = f"{title or ''} {fname or ''}".casefold()
+        if any(m in low_name for m in internal_markers):
+            continue
+        clean_title = (title or fname or "").strip()
+        if clean_title:
+            titles.append(clean_title)
+
+    arts = (
+        db.query(KnowledgeArticleRow.title)
+        .filter_by(tenant_id=tenant_id, status="PUBLISHED")
+        .filter(KnowledgeArticleRow.access_level.in_(["PUBLIC", "CUSTOMER"]))
+        .limit(limit)
+        .all()
+    )
+    for (title,) in arts:
+        if title and title.strip():
+            titles.append(title.strip())
+    return list(dict.fromkeys(titles))[:limit]
+
+
+def _llm_rewrite_kb_query(text: str, kb_titles: list[str]) -> str | None:
+    """Use Gemini (when enabled) to rewrite arbitrary customer phrasing into KB-aligned search keywords."""
+    if not kb_titles:
+        return None
+    if (os.getenv("LLM_PROVIDER") or "stub").strip().lower() != "gemini":
+        return None
+    api_key = (os.getenv("LLM_API_KEY") or "").strip()
+    model_name = (os.getenv("LLM_MODEL") or "").strip()
+    if not api_key or not model_name or model_name == "stub-1.0":
+        return None
+    try:
+        from google import genai
+        from google.genai import types
+
+        client = genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=5000))
+        titles_bullet = "\n".join(f"- {t}" for t in kb_titles[:25])
+        prompt = (
+            "Anda adalah sistem ekstraksi kata kunci pencarian Knowledge Base bank.\n"
+            f"Daftar judul dokumen KB yang tersedia:\n{titles_bullet}\n\n"
+            f"Pesan nasabah: \"{text}\"\n\n"
+            "Tugas: Jika pesan nasabah relevan dengan salah satu topik dokumen KB di atas, "
+            "balas HANYA dengan 3 sampai 6 kata kunci pencarian bahasa Indonesia (dipisah spasi, tanpa tanda baca/penjelasan) "
+            "yang paling cocok dengan judul/isi dokumen tersebut.\n"
+            "Jika pesan nasabah benar-benar tidak relevan dengan dokumen mana pun di atas, balas persis: NONE"
+        )
+        resp = client.models.generate_content(model=model_name, contents=prompt)
+        raw = (getattr(resp, "text", None) or "").strip()
+        if not raw or raw.upper().startswith("NONE"):
+            return None
+        cleaned = " ".join(re.findall(r"[a-zA-Z0-9]+", raw.casefold())[:8])
+        return cleaned if len(cleaned) >= 3 else None
+    except Exception as exc:  # noqa: BLE001
+        _logger.debug("kb_query_rewrite_skipped reason=%s", type(exc).__name__)
+        return None
+
+
+_SPECIFIC_TOPIC_PATTERN = re.compile(
+    r"\b(?:saldo|transfer|mutasi|kartu|atm|edc|blokir|limit|biaya|tarif|admin|bunga|"
+    r"login|masuk|pin|password|sandi|otp|terkunci|aplikasi|error|eror|crash|keluar|"
+    r"lemot|pending|gagal|dobel|ganda|kepotong|terpotong|salah|refund|kredit|tabungan|"
+    r"deposito|rekening\s+koran|statement|profil|alamat|cabang|kontak|perusahaan|bank|"
+    r"privasi|ojk|sla|tiket|status|penipuan|fraud|scam|phishing)\b",
+    re.IGNORECASE,
+)
+
+
+def _is_vague_complaint_opening(text: str) -> bool:
+    """Detect broad complaint openers without a specific symptom so AI asks a helpful clarifying question."""
+    low = (text or "").casefold().strip()
+    if not low or len(low.split()) > 12:
+        return False
+    has_generic_problem = bool(re.search(r"\b(?:keluhan|komplain|masalah|kendala|bantuan|bantu)\b", low))
+    has_specific = bool(_SPECIFIC_TOPIC_PATTERN.search(low))
+    return has_generic_problem and not has_specific
+
+
 def route_after_triage(state: AgentState) -> str:
     if state.get("mode") == "DEGRADED":
         return "finish"
@@ -278,6 +372,10 @@ def route_after_triage(state: AgentState) -> str:
     # Consent capture before a sensitive action executes.
     if state.get("consent_required"):
         return "consent_node"
+
+    # Vague complaint opener ("saya memiliki keluhan dengan akun saya") -> ask clarifying question first
+    if _is_vague_complaint_opening(state.get("text", "")):
+        return "clarify_node"
 
     # RAG-First: non-mandatory HANDOFF/UNKNOWN_INTENT tries Knowledge Base before escalating to CS Agent
     if decision in ("HUMAN", "HANDOFF"):
@@ -585,6 +683,14 @@ def rag_node(state: AgentState) -> dict[str, Any]:
                 if not r_exp.get("zero_result"):
                     retrieval_query = expanded
                     r = r_exp
+        if r.get("zero_result"):
+            kb_titles = _list_tenant_kb_titles(db, tenant_id)
+            rewritten = _llm_rewrite_kb_query(text, kb_titles)
+            if rewritten and rewritten != retrieval_query.casefold().strip():
+                r_llm = KmSvc.search(db, rewritten, language="id", corr=corr, tenant_id=tenant_id)
+                if not r_llm.get("zero_result"):
+                    retrieval_query = rewritten
+                    r = r_llm
         if r.get("zero_result") and prior_question:
             effective_question = (
                 f"Pertanyaan saat ini: {text}\n"
@@ -631,10 +737,29 @@ def route_after_rag(state: AgentState) -> str:
 
 
 def _reflow_document_text(raw_text: str) -> str:
-    """Reflow PDF and extracted document chunks into clean, structured paragraphs."""
+    """Reflow PDF/Markdown extracted document chunks into clean, human-readable paragraphs."""
     if not raw_text:
         return ""
     text = raw_text.replace("\t", " ")
+    # Clean raw Markdown formatting markers (# headings, **bold**, inline `code`)
+    text = re.sub(r"(?m)^\s*#{1,6}\s+", "", text)
+    text = re.sub(r"\s+#{2,6}\s+", "\n\n", text)
+    text = re.sub(r"\*\*(.*?)\*\*", r"\1", text)
+    text = re.sub(r"`([^`]+)`", r"\1", text)
+    # Convert Markdown table rows (| A | B |) into clean bullet points and strip |---| separators
+    text = re.sub(r"\|\s*[-:]+(?:\s*\|\s*[-:]+)+\s*\|?", "\n", text)
+    text = re.sub(r"\|\s*\|", "\n", text)
+    cleaned_table_lines = []
+    for raw_l in text.splitlines():
+        if "|" in raw_l:
+            cells = [c.strip() for c in raw_l.split("|") if c.strip() and not re.fullmatch(r"[-:]+", c.strip())]
+            if len(cells) >= 2:
+                cleaned_table_lines.append(f"• {cells[0]}: {' — '.join(cells[1:])}")
+            elif len(cells) == 1:
+                cleaned_table_lines.append(cells[0])
+        else:
+            cleaned_table_lines.append(raw_l)
+    text = "\n".join(cleaned_table_lines)
     text = re.sub(r"[ ]{2,}", " ", text)
     raw_lines = [l.strip() for l in text.splitlines() if l.strip()]
     lines = []
@@ -722,7 +847,7 @@ def llm_node(state: AgentState) -> dict[str, Any]:
     cls = state["intent"]
 
     source_inputs = []
-    for source in results:
+    for source in results[:3]:
         source_id = (
             f"knowledge:{source.get('article_id')}:{source.get('version_id')}:{source.get('passage_ref')}"
             if source.get("source_type") == "article"
@@ -731,7 +856,7 @@ def llm_node(state: AgentState) -> dict[str, Any]:
         source_inputs.append({
             "source_id": source_id,
             "source_type": "KNOWLEDGE_CITATION",
-            "text": (source.get("body") or "")[:4000],
+            "text": (source.get("body") or "")[:1800],
         })
 
     try:
