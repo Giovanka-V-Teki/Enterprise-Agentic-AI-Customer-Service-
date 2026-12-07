@@ -67,7 +67,7 @@ def register(app):
         enabled = os.getenv("DEV_CUSTOMER_AUTH_ENABLED", "").lower() == "true"
         env = os.getenv("ENVIRONMENT", "")
         validate_dev_customer_auth_config(env, "true" if enabled else "false")
-        return enabled and env.lower() == "development"
+        return enabled and env.lower() in ("development", "demo")
 
     @app.post("/v1/dev-auth/customer/login")
     async def dev_customer_login(body: dict, request: Request):
@@ -115,7 +115,7 @@ def register(app):
         enabled = os.getenv("DEV_STAFF_AUTH_ENABLED", "").lower() == "true"
         env = os.getenv("ENVIRONMENT", "")
         validate_dev_customer_auth_config(env, staff_enabled="true" if enabled else "false")
-        if not enabled or env.lower() != "development" or not dev_auth_client_allowed(request.client.host if request.client else None):
+        if not enabled or env.lower() not in ("development", "demo") or not dev_auth_client_allowed(request.client.host if request.client else None):
             raise AppError("E_UNAVAILABLE", "local staff sign-in is not enabled", customer_message_id="AUTH.DEV_UNAVAILABLE")
         try:
             credentials = DevLoginIn.model_validate(body) if hasattr(DevLoginIn, "model_validate") else DevLoginIn.parse_obj(body)
@@ -238,7 +238,7 @@ def register(app):
     def _otp_simulation_enabled() -> bool:
         if os.getenv("TEST_MODE", "false").lower() in ("1", "true", "yes"):
             return True
-        if os.getenv("ENVIRONMENT", "").lower() != "development":
+        if os.getenv("ENVIRONMENT", "").lower() not in ("development", "demo"):
             return False
         return os.getenv("OTP_SIMULATOR_ENABLED", "true").lower() in ("1", "true", "yes")
 
@@ -585,7 +585,15 @@ def register(app):
         try:
             s = authorized_session(db, body["channel_session_id"], ctx)
             if not s: raise AppError("E_NOT_FOUND", "session not found", customer_message_id="AUTH.SESSION_INVALID")
-            return AuthSvc.challenge(s, body.get("purpose", "AL2"), request.state.correlation_id)
+            return AuthSvc.challenge(
+                s,
+                body.get("purpose", "AL2"),
+                request.state.correlation_id,
+                channel=body.get("channel", "REGISTERED_EMAIL"),
+                db=db,
+                tenant_id=ctx["tenant_id"],
+                recipient_email=body.get("recipient_email"),
+            )
         finally:
             db.close()
 
@@ -684,8 +692,16 @@ def register(app):
                     .order_by(ChannelSessionRow.started_at.desc()).first())
             if not sess:
                 raise AppError("E_NOT_FOUND", "session not found", customer_message_id="AUTH.SESSION_INVALID")
-            result = AuthSvc.challenge(sess, purpose, request.state.correlation_id,
-                                       simulate_delivery=_otp_simulation_enabled())
+            result = AuthSvc.challenge(
+                sess,
+                purpose,
+                request.state.correlation_id,
+                channel=str(body.get("channel") or "REGISTERED_EMAIL"),
+                simulate_delivery=_otp_simulation_enabled(),
+                db=db,
+                tenant_id=ctx["tenant_id"],
+                recipient_email=body.get("recipient_email"),
+            )
             result["conversation_id"] = conversation.conversation_id
             result["method"] = "STEP_UP_OTP"
             result["max_attempts"] = AuthSvc.MAX_ATTEMPTS
@@ -753,6 +769,21 @@ def register(app):
                 ctx["actor_id"], conversation.conversation_id, purpose, bool(body.get("granted")),
                 str(body.get("text_version") or "v1"), request.state.correlation_id,
                 al=al, db=db, tenant_id=ctx["tenant_id"])
+        finally:
+            db.close()
+
+    @app.get("/v1/customer/chat/consents")
+    async def customer_chat_consents(conversation_id: str, request: Request,
+                                     ctx=Depends(require_perm("conversation.read"))):
+        if ctx["role"] != "customer":
+            raise AppError("E_PROHIBITED", "customer access required")
+        db = SessionLocal()
+        try:
+            conversation = _owned_customer_conversation(db, conversation_id, ctx)
+            return {
+                "conversation_id": conversation.conversation_id,
+                "items": AuthSvc.list_consents(db, conversation.conversation_id, ctx["tenant_id"]),
+            }
         finally:
             db.close()
 

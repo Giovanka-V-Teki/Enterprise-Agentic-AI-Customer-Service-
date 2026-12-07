@@ -8,6 +8,8 @@ export default function CustomerRequest() {
   const [title, setTitle] = useState('')
   const [reference, setReference] = useState('')
   const [description, setDescription] = useState('')
+  const [evidenceFile, setEvidenceFile] = useState(null)
+  const [uploadedEvidence, setUploadedEvidence] = useState(null)
   const [text, setText] = useState('')
   const [error, setError] = useState(null)
   const [sending, setSending] = useState(false)
@@ -31,6 +33,17 @@ export default function CustomerRequest() {
           reference: reference.trim() || undefined,
         },
       })
+      let evResult = null
+      if (evidenceFile) {
+        const fd = new FormData()
+        fd.append('file', evidenceFile)
+        if (result.case_id) fd.append('case_id', result.case_id)
+        if (result.ticket_id) fd.append('ticket_id', result.ticket_id)
+        if (result.conversation_id) fd.append('conversation_id', result.conversation_id)
+        fd.append('description', `Lampiran bukti pengaduan: ${title.trim() || category}`)
+        evResult = await req('/v1/evidence/upload', { method: 'POST', body: fd })
+      }
+      setUploadedEvidence(evResult)
       setSuccessTicket(result)
     } catch (err) {
       setError(err)
@@ -81,10 +94,15 @@ export default function CustomerRequest() {
               <p style={{ margin: '0.25rem 0' }}><strong>Target Respons Pertama:</strong> {new Date(successTicket.sla.first_response_due_at).toLocaleString('id-ID')}</p>
             )}
             <p style={{ margin: '0.25rem 0' }}><strong>Status:</strong> Sedang Dalam Antrean Penanganan</p>
+            {uploadedEvidence && (
+              <p style={{ margin: '0.25rem 0', color: '#027a48' }}>
+                <strong>Bukti Terunggah:</strong> {uploadedEvidence.original_filename} (SHA-256: {String(uploadedEvidence.sha256_hash || '').slice(0, 12)}…)
+              </p>
+            )}
           </div>
           <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center', flexWrap: 'wrap' }}>
             <button className="btn primary" onClick={() => navigate('/customer/requests')}>Lihat di Status Pelacakan</button>
-            <button className="btn" onClick={() => { setSuccessTicket(null); setTitle(''); setDescription(''); setReference('') }}>Ajukan Pengaduan Lain</button>
+            <button className="btn" onClick={() => { setSuccessTicket(null); setUploadedEvidence(null); setEvidenceFile(null); setTitle(''); setDescription(''); setReference('') }}>Ajukan Pengaduan Lain</button>
           </div>
         </div>
       </section>
@@ -178,6 +196,22 @@ export default function CustomerRequest() {
               <p>Jangan sertakan PIN, kata sandi, atau CVV kartu perbankan Anda.</p>
               <span>{description.length}/4000</span>
             </div>
+          </div>
+
+          <div>
+            <label htmlFor="complaint-evidence" style={{ display: 'block', marginBottom: '6px' }}>Lampiran Bukti Pendukung (Opsional — PDF, PNG, JPG, maks. 5 MB)</label>
+            <input
+              id="complaint-evidence"
+              type="file"
+              accept=".pdf,.png,.jpg,.jpeg,.webp,application/pdf,image/png,image/jpeg,image/webp"
+              onChange={(e) => setEvidenceFile(e.target.files?.[0] || null)}
+              style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid var(--line-strong)', background: 'var(--surface)', color: 'var(--ink)' }}
+            />
+            {evidenceFile && (
+              <p style={{ margin: '6px 0 0', fontSize: '0.82rem', color: 'var(--muted)' }}>
+                File dipilih: <strong>{evidenceFile.name}</strong> ({Math.max(1, Math.round(evidenceFile.size / 1024))} KB)
+              </p>
+            )}
           </div>
 
           {error && <p className="alert err" role="alert">{error.message || 'Gagal mengirimkan pengaduan. Silakan coba kembali.'}</p>}

@@ -1,7 +1,7 @@
 """EAICS modular monolith — PRODUK BERSAMA A+B (FRD/TRD compliant). TRD §4, ADR-01."""
-from fastapi import FastAPI, Request, Header, Depends
+from fastapi import FastAPI, Request, Header, Depends, File, Form, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from datetime import datetime, timezone
 import logging
 import os
@@ -156,6 +156,111 @@ async def evidence_request(case_id: str, body: dict, request: Request,
         db.close()
     return EvSvc.create_request(case_id, body.get("items", []), body.get("reason", ""),
                                 body.get("due_at"), ctx, request.state.correlation_id)
+
+@app.post("/v1/evidence/upload")
+async def evidence_upload(
+    request: Request,
+    file: UploadFile = File(...),
+    case_id: str | None = Form(None),
+    ticket_id: str | None = Form(None),
+    conversation_id: str | None = Form(None),
+    description: str = Form(""),
+    ctx=Depends(require_perm("case.read")),
+):
+    if ctx["role"] == "customer" and "evidence.upload" not in ctx["permissions"]:
+        raise _forbidden(ctx["role"], "evidence.upload")
+    if ctx["role"] not in ("customer", "cs_agent", "complaint_officer", "supervisor"):
+        raise _forbidden(ctx["role"], "evidence.upload")
+    data = await file.read()
+    db = SessionLocal()
+    try:
+        return EvSvc.save_evidence_file(
+            db,
+            tenant_id=ctx["tenant_id"],
+            uploaded_by=ctx["actor_id"],
+            uploaded_by_type=ctx["actor_type"],
+            original_filename=file.filename,
+            content_type=file.content_type,
+            data_bytes=data,
+            case_id=(case_id or "").strip() or None,
+            ticket_id=(ticket_id or "").strip() or None,
+            conversation_id=(conversation_id or "").strip() or None,
+            description=description,
+            provenance_al=ctx.get("assurance_level") if ctx.get("assurance_level") not in (None, "", "AL0") else "AL1",
+            corr=request.state.correlation_id,
+        )
+    finally:
+        db.close()
+
+@app.get("/v1/evidence")
+async def evidence_list(
+    case_id: str | None = None,
+    ticket_id: str | None = None,
+    conversation_id: str | None = None,
+    ctx=Depends(require_perm("case.read")),
+):
+    db = SessionLocal()
+    try:
+        owner = ctx["actor_id"] if ctx["role"] == "customer" else None
+        items = EvSvc.list_evidence(
+            db,
+            tenant_id=ctx["tenant_id"],
+            case_id=case_id,
+            ticket_id=ticket_id,
+            conversation_id=conversation_id,
+            customer_owner_id=owner,
+        )
+        return {"items": items, "count": len(items)}
+    finally:
+        db.close()
+
+@app.get("/v1/evidence/{evidence_id}/download")
+async def evidence_download(
+    evidence_id: str,
+    ctx=Depends(require_perm("case.read")),
+):
+    db = SessionLocal()
+    try:
+        owner = ctx["actor_id"] if ctx["role"] == "customer" else None
+        row, data = EvSvc.get_evidence_for_download(
+            db,
+            evidence_id=evidence_id,
+            tenant_id=ctx["tenant_id"],
+            customer_owner_id=owner,
+        )
+        return Response(
+            content=data,
+            media_type=row.content_type,
+            headers={
+                "Content-Disposition": f'attachment; filename="{row.original_filename}"',
+                "X-Content-Type-Options": "nosniff",
+                "X-Evidence-SHA256": row.sha256_hash,
+                "Cache-Control": "no-store",
+            },
+        )
+    finally:
+        db.close()
+
+@app.patch("/v1/evidence/{evidence_id}/adjudicate")
+async def evidence_adjudicate(
+    evidence_id: str,
+    body: dict,
+    request: Request,
+    ctx=Depends(require_human_perm("case.close")),
+):
+    db = SessionLocal()
+    try:
+        return EvSvc.adjudicate_evidence(
+            db,
+            evidence_id=evidence_id,
+            tenant_id=ctx["tenant_id"],
+            decision=body.get("decision", ""),
+            note=body.get("note", ""),
+            ctx=ctx,
+            corr=request.state.correlation_id,
+        )
+    finally:
+        db.close()
 
 @app.post("/v1/sla/calculate")
 async def sla_calculate(body: dict, request: Request, ctx=Depends(require_perm("sla.read"))):

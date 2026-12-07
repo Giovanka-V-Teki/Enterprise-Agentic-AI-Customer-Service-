@@ -30,8 +30,18 @@ def _load_dotenv(path: str = ".env") -> None:
 
 _load_dotenv()
 
-DATABASE_URL = os.getenv(
-    "DATABASE_URL", "postgresql+psycopg://eaics:eaics@localhost:5432/eaics"
+def normalize_database_url(url: str) -> str:
+    """Normalize cloud PostgreSQL URLs (Render/Railway) to SQLAlchemy psycopg v3 dialect."""
+    raw = (url or "").strip()
+    if raw.startswith("postgres://"):
+        return "postgresql+psycopg://" + raw[len("postgres://"):]
+    if raw.startswith("postgresql://"):
+        return "postgresql+psycopg://" + raw[len("postgresql://"):]
+    return raw
+
+
+DATABASE_URL = normalize_database_url(
+    os.getenv("DATABASE_URL", "postgresql+psycopg://eaics:eaics@localhost:5432/eaics")
 )
 
 if DATABASE_URL.startswith("sqlite"):

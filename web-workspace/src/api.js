@@ -76,7 +76,7 @@ export class ApiError extends Error {
   }
 }
 
-export async function req(path, { method = 'GET', body, download = false, auth = true, headers: extraHeaders = {} } = {}) {
+export async function req(path, { method = 'GET', body, download = false, blob = false, auth = true, headers: extraHeaders = {} } = {}) {
   let accessToken = null
   if (auth === 'optional') {
     if (authProvider?.getAccessToken) {
@@ -124,6 +124,7 @@ export async function req(path, { method = 'GET', body, download = false, auth =
     if (accessToken && String(message).includes(accessToken)) message = `Request failed (${response.status}).`
     throw new ApiError(response.status, 'REQUEST_FAILED', message)
   }
+  if (blob) return response.blob()
   if (download) return response.text()
   if (response.status === 204) return null
   return response.json()

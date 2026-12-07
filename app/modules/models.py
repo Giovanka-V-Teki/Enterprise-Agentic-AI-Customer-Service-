@@ -200,3 +200,26 @@ class WorkerRunRow(Base):
     error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
     started_at: Mapped[datetime.datetime] = mapped_column(DateTime(timezone=True), default=_ts)
     finished_at: Mapped[datetime.datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class EvidenceFileRow(Base):
+    """Durable uploaded evidence file metadata with SHA-256 integrity hash (FR-EV-001..007)."""
+    __tablename__ = "evidence_files"
+    evidence_id: Mapped[str] = mapped_column(String(40), primary_key=True)
+    tenant_id: Mapped[str] = mapped_column(String(30), default="TNT-TEST", index=True)
+    case_id: Mapped[str | None] = mapped_column(String(40), nullable=True, index=True)
+    ticket_id: Mapped[str | None] = mapped_column(String(40), nullable=True, index=True)
+    conversation_id: Mapped[str | None] = mapped_column(String(40), nullable=True, index=True)
+    uploaded_by: Mapped[str] = mapped_column(String(60), index=True)
+    uploaded_by_type: Mapped[str] = mapped_column(String(20), default="CUSTOMER")
+    original_filename: Mapped[str] = mapped_column(String(255))
+    content_type: Mapped[str] = mapped_column(String(80))
+    file_size_bytes: Mapped[int] = mapped_column(Integer, default=0)
+    sha256_hash: Mapped[str] = mapped_column(String(64), index=True)
+    storage_path: Mapped[str] = mapped_column(Text)
+    description: Mapped[str] = mapped_column(Text, default="")
+    state: Mapped[str] = mapped_column(String(20), default="UPLOADED", index=True)  # UPLOADED / VERIFIED / REJECTED
+    adjudication_state: Mapped[str] = mapped_column(String(20), default="PENDING")  # PENDING / ACCEPTED / REJECTED
+    adjudication_note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    provenance_al: Mapped[str] = mapped_column(String(10), default="AL1")
+    created_at: Mapped[datetime.datetime] = mapped_column(DateTime(timezone=True), default=_ts)

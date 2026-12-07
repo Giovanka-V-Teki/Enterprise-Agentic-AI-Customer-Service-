@@ -1,18 +1,34 @@
+export const config = {
+  api: {
+    bodyParser: false,
+  },
+}
+
 const passthroughHeaders = [
   'content-type',
   'authorization',
+  'x-guest-session',
+  'idempotency-key',
+  'x-idempotency-key',
   'x-email-adapter-key',
-  'x-role',
-  'x-actor-type',
-  'x-actor-id',
   'x-correlation-id',
 ]
+
+async function readRawBody(req) {
+  if (Buffer.isBuffer(req.body)) return req.body
+  if (typeof req.body === 'string') return Buffer.from(req.body)
+  const chunks = []
+  for await (const chunk of req) {
+    chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk))
+  }
+  return chunks.length ? Buffer.concat(chunks) : undefined
+}
 
 export default async function handler(req, res) {
   const apiOrigin = process.env.API_ORIGIN?.replace(/\/$/, '')
   const apiBasicAuth = process.env.API_BASIC_AUTH
 
-  if (!apiOrigin || !apiBasicAuth) {
+  if (!apiOrigin) {
     res.status(503).json({
       error_code: 'API_NOT_CONFIGURED',
       message: 'API backend belum dikonfigurasi untuk deployment ini.',
@@ -57,15 +73,14 @@ export default async function handler(req, res) {
     const value = req.headers[name]
     if (typeof value === 'string') headers.set(name, value)
   }
-  headers.set('authorization', `Basic ${Buffer.from(apiBasicAuth).toString('base64')}`)
+  // Never overwrite a user's Bearer JWT; apply optional Basic Auth only when configured and no Authorization header is present.
+  if (apiBasicAuth && !headers.has('authorization')) {
+    headers.set('authorization', `Basic ${Buffer.from(apiBasicAuth).toString('base64')}`)
+  }
 
   let body
   if (!['GET', 'HEAD'].includes(req.method)) {
-    body = req.body
-    if (body && typeof body === 'object' && !Buffer.isBuffer(body)) {
-      body = JSON.stringify(body)
-      if (!headers.has('content-type')) headers.set('content-type', 'application/json')
-    }
+    body = await readRawBody(req)
   }
 
   try {
@@ -75,11 +90,11 @@ export default async function handler(req, res) {
       body,
       redirect: 'manual',
     })
-    const contentType = upstream.headers.get('content-type')
-    if (contentType) res.setHeader('content-type', contentType)
+    for (const h of ['content-type', 'content-disposition', 'x-correlation-id', 'x-evidence-sha256', 'x-content-type-options']) {
+      const val = upstream.headers.get(h)
+      if (val) res.setHeader(h, val)
+    }
     res.setHeader('cache-control', 'no-store')
-    const correlationId = upstream.headers.get('x-correlation-id')
-    if (correlationId) res.setHeader('x-correlation-id', correlationId)
     res.status(upstream.status).send(Buffer.from(await upstream.arrayBuffer()))
   } catch {
     res.status(502).json({

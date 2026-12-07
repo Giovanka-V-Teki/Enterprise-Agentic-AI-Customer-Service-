@@ -33,7 +33,7 @@ def should_auto_create_schema(
     db_url = (database_url if database_url is not None else os.getenv("DATABASE_URL", "")).strip().lower()
     if env in ("production", "staging", "prod"):
         return False
-    return env == "development" or db_url.startswith("sqlite")
+    return env in ("development", "demo") or db_url.startswith("sqlite")
 
 
 def validate_runtime_settings(env_map: Mapping[str, str] | None = None) -> dict[str, Any]:
@@ -56,8 +56,8 @@ def validate_runtime_settings(env_map: Mapping[str, str] | None = None) -> dict[
 
     dev_cust = (src.get("DEV_CUSTOMER_AUTH_ENABLED") or "").strip().lower() == "true"
     dev_staff = (src.get("DEV_STAFF_AUTH_ENABLED") or "").strip().lower() == "true"
-    if (dev_cust or dev_staff) and env != "development":
-        errors.append("DEV_*_AUTH_ENABLED is forbidden outside ENVIRONMENT=development")
+    if (dev_cust or dev_staff) and env not in ("development", "demo"):
+        errors.append("DEV_*_AUTH_ENABLED is forbidden outside ENVIRONMENT=development or demo")
 
     llm_provider = (src.get("LLM_PROVIDER") or "stub").strip().lower()
     if llm_provider not in {"stub", "gemini"}:
