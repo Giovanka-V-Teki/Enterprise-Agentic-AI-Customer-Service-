@@ -1,12 +1,16 @@
-# Render Blueprint for EAICS Backend API + PostgreSQL (Academic Demo Deployment)
-# Connects seamlessly to the Vercel frontend: https://enterprise-agentic-ai-customer-serv.vercel.app
+# Always-on Render Blueprint for the EAICS demo backend.
+# Paid plans avoid free-service sleep and free-Postgres expiration.
 services:
   - type: web
     name: eaics-backend-api
     runtime: docker
     region: singapore
-    plan: free
-    healthCheckPath: /healthz
+    plan: 0.5c-512mb
+    healthCheckPath: /readyz
+    disk:
+      name: eaics-api-data
+      mountPath: /srv/data
+      sizeGB: 1
     envVars:
       - key: ENVIRONMENT
         value: demo
@@ -19,10 +23,15 @@ services:
       - key: OTP_SIMULATOR_ENABLED
         value: "true"
       - key: AUTO_CREATE_SCHEMA
-        value: "true"
+        value: "false"
       - key: DATABASE_URL
         fromDatabase:
           name: eaics-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: eaics-redis
           property: connectionString
       - key: JWT_ISSUER
         value: eaics-demo
@@ -35,7 +44,11 @@ services:
       - key: DEV_TENANT_ID
         value: tenant-demo-001
       - key: CORS_ALLOWED_ORIGINS
-        value: https://enterprise-agentic-ai-customer-serv.vercel.app
+        value: https://web-workspace-theta.vercel.app,https://enterprise-agentic-ai-customer-serv.vercel.app
+      - key: KNOWLEDGE_UPLOAD_DIR
+        value: /srv/data/uploads
+      - key: EVIDENCE_STORAGE_DIR
+        value: /srv/data/evidence
       - key: LLM_PROVIDER
         value: gemini
       - key: LLM_MODEL
@@ -51,9 +64,17 @@ services:
       - key: DEV_STAFF_ACCOUNTS
         sync: false
 
+  - type: keyvalue
+    name: eaics-redis
+    region: singapore
+    plan: 256mb
+    ipAllowList: []
+    maxmemoryPolicy: noeviction
+    persistenceMode: journal-snapshot
+
 databases:
   - name: eaics-db
     region: singapore
-    plan: free
+    plan: 0.1c-256mb
     databaseName: eaics
     user: eaics

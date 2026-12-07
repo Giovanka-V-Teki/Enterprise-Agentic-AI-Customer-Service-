@@ -11,7 +11,7 @@
   * **Kelompok A (Customer Experience & Agentic AI):** Ingesti percakapan multi-kanal, mesin status percakapan, autentikasi/assurance bertingkat (AL0–AL3), klasifikasi intent & normalisasi slang, RAG Knowledge Base, orkestrasi LangGraph `StateGraph`, tool policy gateway, dan guardrail.
   * **Kelompok B (Operations, Cases, SLA & Governance):** Pembuatan tiket & kasus pengaduan, permintaan bukti, antrean alih tangan (*human handoff*), mesin perhitungan SLA jam kerja, eskalasi L1–L3, persetujuan bertingkat (*dual-custody*), QA review, analitik operasional, dan CRM outbox.
 * **Antarmuka Pengguna (SPA):** Satu aplikasi Single-Page Application **React 18 + Vite 5** di direktori `web-workspace/` yang memisahkan secara tegas **Portal Pelanggan** (*Customer Portal*) dan **Ruang Kerja Staf** (*Staff Workspace*).
-* **Status Implementasi Saat Ini:** **9 dari 17 Unit Roadmap telah selesai (Unit 01 – Unit 09)**. Unit 10 sampai Unit 17 masih berada dalam roadmap pengembangan berikutnya.
+* **Status Implementasi Saat Ini:** **Seluruh 18 Unit Roadmap telah selesai (Unit 01 – Unit 18)**, termasuk Revisi Capstone Fase 1–4. Rincian per unit ada di `context/progress-tracker.md`.
 
 ### Transparansi Status Komponen (Aktif vs Simulasi/Prototype)
 
@@ -19,10 +19,11 @@ Sesuai aturan tata kelola proyek (`context/ai-workflow-rules.md`), penting untuk
 
 | Status | Komponen & Keterangan Teknis |
 | :--- | :--- |
-| **Aktif Penuh (Persisten & Teruji)** | REST API FastAPI (`/v1/*`), autentikasi JWT HS256 + RBAC deny-by-default, LangGraph `StateGraph` 7 node, integrasi terstruktur Google Gemini (`google-genai`), ekstraksi/chunking dokumen PDF/DOCX/TXT, manajemen tiket/kasus/SLA/eskalasi/adjudikasi di DB SQLAlchemy, UI React SPA lengkap Unit 01–09. |
-| **Mode Hybrid / Lokal Opt-in** | Login lokal dev (`/v1/dev-auth/*`) berbasis *fixed-account* dan JSON allowlist (`ENVIRONMENT=development`, *loopback-only*). Identity Provider (IdP) eksternal produksi belum terpasang. |
-| **Simulasi / In-Memory Prototype** | **Core Banking Simulator** (`app/modules/corebank.py`) dengan data mock kartu/rekening; **CRM Outbox** (`app/modules/outbox.py` + `sim-crm`) sebagai simulator integrasi CRM; **Audit Trail Hash-Chain** (`app/core/audit.py`) dan challenge OTP/consent (`app/modules/auth.py`) masih tersimpan *in-memory* (belum persisten lintas restart proses). |
-| **Belum Terhubung ke Alur Utama** | Retrieval RAG saat ini menggunakan **pencarian leksikal + fuzzy matching** (belum menggunakan vector embedding aktif); service **MinIO**, **Mailpit**, dan ekstensi **pgvector** sudah didefinisikan di `docker-compose.yml` beserta dependensi `requirements-full.txt`, namun belum diaktifkan pada alur utama aplikasi. |
+| **Aktif Penuh (Persisten & Teruji)** | REST API FastAPI (`/v1/*`), autentikasi JWT HS256 + RBAC deny-by-default, LangGraph `StateGraph` 7 node, integrasi terstruktur Google Gemini (`google-genai`), ekstraksi/chunking dokumen PDF/DOCX/TXT/MD, manajemen tiket/kasus/SLA/eskalasi/adjudikasi di DB SQLAlchemy, **upload bukti multipart + checksum SHA-256**, **OTP & consent durable di DB** (`otp_challenges`, `customer_consent`), kanal **Email SMTP** kanonik (`app/modules/email_channel/`), serta UI React SPA lengkap Unit 01–18. |
+| **Mode Hybrid / Lokal Opt-in** | Login lokal dev (`/v1/dev-auth/*`) berbasis *fixed-account* dan JSON allowlist (`ENVIRONMENT=development`/`demo`, *loopback-only* atau `DEMO_ALLOW_PUBLIC_LOGIN`). Identity Provider (IdP) eksternal produksi belum terpasang. |
+| **Persisten di DB (Sintetis)** | **Core Banking** (`app/modules/corebank.py`) menyimpan rekening/kartu/transaksi sintetis di tabel `bank_account`/`bank_card`/`bank_transaction`, dan dipanggil dari alur utama (`orchestrator` → `account_lookup_db`, `transaction_lookup_db`, `card_block_db`, `card_limit_update_db`). OTP & consent juga durable (`otp_challenges`, `customer_consent`). Data tetap sintetis sesuai ketentuan akademik. |
+| **Simulasi / In-Memory Prototype** | **CRM Outbox** (`app/modules/outbox.py` + `sim-crm`) sebagai simulator integrasi CRM; **Audit Trail Hash-Chain** (`app/core/audit.py`) masih tersimpan *in-memory* (belum persisten lintas restart proses, meski hash-chain SHA-256 tetap terverifikasi). |
+| **Hybrid / Opt-in** | Retrieval RAG memakai **hybrid lexical + vector** (`_embed_text`, `_cosine_similarity`, `retrieval_mode: hybrid_vector`): embedding **lokal deterministik** secara default, dengan opsi **Gemini embedding** (`KNOWLEDGE_VECTOR_EMBEDDING=true`). Ekstensi **pgvector** tersedia di image Compose untuk fase ANN lanjutan. **Mailpit** dipakai sebagai SMTP lokal untuk kanal Email; **MinIO** belum terhubung ke alur unggahan. |
 
 ---
 
@@ -37,7 +38,7 @@ Sesuai aturan tata kelola proyek (`context/ai-workflow-rules.md`), penting untuk
 | **ASGI Server** | Uvicorn (`uvicorn[standard]`, terpasang `0.52.4`) | `Dockerfile`, `start-local.ps1` | Server HTTP asinkron pada port `8000`. |
 | **Validasi Data** | Pydantic v2 (`pydantic`, terpasang `2.13.5`) | `app/modules/llm_provider.py`, `app/modules/cases.py` | Validasi skema request/response API serta kontrak skema JSON terstruktur LLM F1–F4. |
 | **Middleware HTTP** | Starlette `BaseHTTPMiddleware` & `CORSMiddleware` | `app/core/correlation.py`, `app/main.py` | Propagasi `X-Correlation-Id` lintas request (`FR-SEC-005`) dan kebijakan CORS terkontrol. |
-| **Upload File** | `python-multipart` (`0.0.18`) | `app/modules/routes_a.py` | Parsing unggahan dokumen multipart (`PDF`, `DOCX`, `TXT`) ke Knowledge Base. |
+| **Upload File** | `python-multipart` (`0.0.18`) | `app/modules/routes_a.py`, `app/main.py` | Parsing unggahan dokumen multipart (`PDF`, `DOCX`, `TXT`, `MD`) ke Knowledge Base, serta unggahan **file bukti** (`POST /v1/evidence/upload`, PDF/PNG/JPG/WEBP maks 5 MB). |
 
 ### 2.2 Agentic AI, Orchestration, & NLP/RAG Layer
 
@@ -46,7 +47,7 @@ Sesuai aturan tata kelola proyek (`context/ai-workflow-rules.md`), penting untuk
 | **Orkestrasi Agentik** | LangGraph (`1.2.20`) + `langchain-core` (`1.7.6`) | `app/modules/agent_graph.py`, `app/modules/orchestrator.py` | Menjalankan alur keputusan `StateGraph(AgentState)` dengan 7 node (`triage_node`, `clarify_node`, `greeting_node`, `tool_node`, `rag_node`, `llm_node`, `handoff_node`). |
 | **LLM Provider SDK** | Google GenAI SDK (`google-genai==2.31.0`) | `app/modules/gemini_provider.py`, `app/modules/llm_provider.py` | Eksekusi structured JSON generation (F1 & F4) melalui `GeminiStructuredGenerationProvider` (timeout maks `20000 ms`, `attempts=1`). Default di `.env.example` adalah `stub` (`DeterministicStubProvider`). |
 | **Normalisasi Slang & Typo Indonesia** | Rule-based `SLANG_MAP`, `difflib.SequenceMatcher`, & Dynamic Gemini F1 Semantic Triage | `app/modules/intent.py`, `app/modules/agent_graph.py`, `app/modules/knowledge.py` | Menangani singkatan, bahasa santai, & salah ketik Bahasa Indonesia; jika confidence rule `< 0.75`, memanggil Gemini F1 untuk analisis semantik dinamis; pencarian knowledge mendukung fuzzy similarity rasio `>= 0.82`. |
-| **Ekstraksi Dokumen** | `pypdf` (`6.19.0`), `zipfile` + `xml.etree.ElementTree` (stdlib), UTF-8 | `app/modules/knowledge.py` | Ekstraksi teks dari PDF, DOCX (`word/document.xml`), dan TXT dengan validasi *magic bytes* MIME, batas ukuran `10 MB`, `chunk_size=1000`, `overlap=200`, maks `500 chunk/dokumen`. |
+| **Ekstraksi Dokumen** | `pypdf` (`6.19.0`), `zipfile` + `xml.etree.ElementTree` (stdlib), UTF-8 | `app/modules/knowledge.py` | Ekstraksi teks dari PDF, DOCX (`word/document.xml`), TXT, dan MD dengan validasi *magic bytes* MIME, batas ukuran `10 MB`, `chunk_size=1000`, `overlap=200`, maks `500 chunk/dokumen`. |
 | **Policy & Tool Gateway** | Custom Registry, SHA-256 Idempotency, & Circuit Breaker | `app/modules/tool_gateway.py` | Mengatur 18 tool berversi (`AL0`–`AL2`), memblokir 11 `PROHIBITED` tools, menerapkan circuit breaker 30 detik, dan mencegah eksekusi ganda. |
 | **Guardrail AI** | Regex Engine & Numerical Claim Verifier | `app/modules/guardrail.py` | Deteksi 8 famili *prompt injection*, validasi angka/klaim faktual terhadap sumber (*groundedness*), pencegahan klaim eksekusi palsu (*action-state check*), & blokir kebocoran PII/ambang internal. |
 
@@ -54,12 +55,12 @@ Sesuai aturan tata kelola proyek (`context/ai-workflow-rules.md`), penting untuk
 
 | Komponen | Teknologi & Versi | Lokasi File Utama | Fungsi Utama |
 | :--- | :--- | :--- | :--- |
-| **Database Utama** | PostgreSQL 16 (`pgvector/pgvector:pg16` di Compose) | `docker-compose.yml`, `app/core/db.py` | Penyimpanan relasional transaksional (22 tabel untuk domain A & B). Ekstensi pgvector tersedia di image untuk fase vector RAG lanjutan. |
+| **Database Utama** | PostgreSQL 16 (`pgvector/pgvector:pg16` di Compose) | `docker-compose.yml`, `app/core/db.py` | Penyimpanan relasional transaksional (tabel domain A & B ditambah `otp_challenges`, `customer_consent`, `evidence_files`, tabel kanal Email, dan `bank_account`/`bank_card`/`bank_transaction`). Ekstensi pgvector tersedia di image; retrieval hybrid memakai vector lokal/Gemini opsional. |
 | **ORM & Driver DB** | SQLAlchemy (`2.0.55`) + `psycopg[binary]` (`3.3.6`) | `app/core/db.py`, `app/modules/models.py`, `app/modules/models_a.py` | Pemodelan tabel deklaratif dan manajemen `SessionLocal`. |
 | **Database Pengujian** | SQLite | `tests/conftest.py`, `app/core/db.py` | Digunakan secara eksplisit untuk rangkaian unit/integration test (`DATABASE_URL=sqlite:///...`). |
-| **Migrasi Skema** | Alembic (`alembic.ini`) | `alembic/versions/0001_init_b.py`, `0002_knowledge_documents.py` | Skrip migrasi skema; saat startup lokal, `app/main.py` masih mengeksekusi `Base.metadata.create_all()`. |
+| **Migrasi Skema** | Alembic (`alembic.ini`) | `alembic/versions/` (0001–0007, termasuk `0007_durable_otp_and_evidence.py`) | Skrip migrasi skema. Startup lokal masih memanggil `Base.metadata.create_all()`, sedangkan deploy cloud menjalankan `alembic upgrade head`. |
 | **Cache / Token Store** | Redis 7 (`redis:7-alpine`, client `redis==5.0.8`) | `docker-compose.yml`, `app/modules/routes_a.py` | Konsumsi `jti` sekali pakai (*one-time refresh token rotation*). |
-| **Object Storage & Mail** | MinIO & Mailpit | `docker-compose.yml` | Disiapkan pada profil Docker penuh (belum terhubung ke alur produksi unggahan lampiran atau notifikasi email). |
+| **Object Storage & Mail** | MinIO & Mailpit | `docker-compose.yml`, `app/modules/email_channel/` | **Mailpit** dipakai sebagai SMTP lokal untuk kanal Email (inbound/outbound). **MinIO** masih disiapkan (belum terhubung ke alur unggahan lampiran). |
 
 ### 2.4 Keamanan, Autentikasi, & Audit
 
@@ -68,7 +69,7 @@ Sesuai aturan tata kelola proyek (`context/ai-workflow-rules.md`), penting untuk
 | **JWT & Kriptografi** | `python-jose[cryptography]==3.3.0` + `hmac.compare_digest` | `app/core/rbac.py`, `app/core/dev_auth.py` | Validasi Bearer JWT `HS256`: human access token (`<= 900s` / 15 mnt), refresh token (`<= 8 jam`), service token (`<= 300s` / 5 mnt). |
 | **RBAC Policy** | Deny-by-Default Role Permission Matrix (9 Role) | `app/core/rbac.py` | Memastikan setiap endpoint hanya dapat diakses oleh peran dan izin yang tepat serta terisolasi oleh `tenant_id`. |
 | **Assurance Bertingkat** | Session Assurance Engine (`AL0`–`AL3`) | `app/modules/auth.py` | Pengaturan masa berlaku sesi (AL1 30m, AL2 15m, AL3 5m), perlindungan *anti-enumeration* (`>= 250ms`), lockout 3x gagal (15 mnt), dan pencatatan *consent*. |
-| **Identitas & Audit** | Prefixed ULID 26-karakter & Hash-Chain Audit | `app/core/ids.py`, `app/core/audit.py`, `app/core/masking.py` | Penomoran objek standar (`CNV-`, `TKT-`, `CAS-`, `HDO-`, dll.), kode referensi nasabah (`C-XXXX-NN` / `T-XXXX-NN`), serta rantai audit 22-field dengan SHA-256 (*in-memory*). |
+| **Identitas & Audit** | Prefixed ULID 26-karakter & Hash-Chain Audit | `app/core/ids.py`, `app/core/audit.py`, `app/core/masking.py` | Penomoran objek standar (`CNV-`, `TKT-`, `CAS-`, `HDO-`, dll.), kode referensi nasabah (`C-XXXX-NN` / `T-XXXX-NN`), serta rantai audit 22-field dengan SHA-256 (*in-memory*). OTP & consent tetap durable di DB terpisah. |
 
 ### 2.5 Frontend / Web Workspace
 
@@ -85,7 +86,7 @@ Sesuai aturan tata kelola proyek (`context/ai-workflow-rules.md`), penting untuk
 | :--- | :--- | :--- | :--- |
 | **Background Workers** | Python HTTP Poll Loops + Service JWT (`HS256`) | `app/worker_beat.py`, `app/worker_outbox.py` | Memicu `/internal/sla-tick` setiap **60 detik** (`sla-beat`) dan `/internal/outbox-drain` setiap **15 detik** (`outbox-worker`). |
 | **Container & Cloud** | Docker Compose, Caddy 2, Nginx, Vercel | `Dockerfile`, `docker-compose*.yml`, `Caddyfile`, `nginx.conf`, `vercel.json` | Caddy menyediakan HTTPS otomatis + gerbang `basic_auth`; Nginx & Vercel menyediakan SPA fallback + *security headers* (CSP, `X-Frame-Options: DENY`). |
-| **Testing & Otomasi** | `pytest` (`9.1.1`), `httpx` (`0.28.1`), Node `node --test`, PowerShell | `tests/`, `web-workspace/tests/`, `scripts/smoke_e2e.py`, `synthetic/run.py`, `start-local.ps1` | 15 modul pengujian backend, 2 suite pengujian frontend, generator data sintetis deterministik (`seed=42`), dan skrip startup lokal Windows. |
+| **Testing & Otomasi** | `pytest` (`9.1.1`), `httpx` (`0.28.1`), Node `node --test`, PowerShell | `tests/`, `web-workspace/tests/`, `scripts/smoke_e2e.py`, `synthetic/run.py`, `start-local.ps1` | ±30 modul pengujian backend (termasuk `test_phase2_durable_otp_and_evidence.py`, `test_phase3_cloud_deploy.py`, `test_phase4_demo_e2e_and_ai_evidence.py`, `test_omnikanal_rag_corebank.py`), suite frontend, generator data sintetis (`seed=42`), dan skrip startup lokal Windows. |
 | **Dependensi Profil Penuh (Opsional/Roadmap)** | `celery[redis]`, `structlog`, `opentelemetry`, `prometheus-client`, `boto3`, `passlib`, `scikit-learn`, `sentence-transformers`, `testcontainers` | `requirements-full.txt` | Didefinisikan untuk profil Docker/staging penuh di unit lanjutan (observability, embedding ML, antrean terdistribusi). |
 
 ---
@@ -106,16 +107,16 @@ flowchart TB
 
         RoutesA --> Graph["LangGraph StateGraph (agent_graph.py)"]
         Graph --> Intent["Intent + Slang Normalizer (intent.py)"]
-        Graph --> RAG["Lexical & Fuzzy Retrieval (knowledge.py)"]
+        Graph --> RAG["Hybrid Lexical + Vector Retrieval (knowledge.py)"]
         Graph --> Policy["Tool Gateway & Guardrail (tool_gateway.py, guardrail.py)"]
-        Policy --> SimBank["Core Banking Simulator (corebank.py)"]
+        Policy --> SimBank["CoreBank DB-backed Svc (corebank.py)"]
 
         RoutesB --> Ops["Cases, Escalation, Approvals, QA & Analytics Services"]
         Ops --> SLA["SLA Business-Hours Engine (sla_engine.py, sla_tick.py)"]
     end
 
     Graph --> Gemini["Google Gemini API (F1 Triage & F4 Answer via google-genai)"]
-    CoreBackend --> PG["PostgreSQL 16 (22 Tabel A+B) / SQLite (Test)"]
+    CoreBackend --> PG["PostgreSQL 16 (Tabel A+B + OTP/Consent/Evidence/Email/Bank) / SQLite (Test)"]
     RoutesA --> Redis["Redis 7 (One-Time Refresh JTI)"]
     CoreBackend --> Audit["Audit Hash-Chain (In-Memory SHA-256)"]
     Workers["Background Workers (worker_beat 60s & worker_outbox 15s)"] --> RoutesB
@@ -257,7 +258,7 @@ Penjelasan langkah setiap node:
 1. **`triage_node`:** Memeriksa status `DEGRADED`, mengevaluasi *Assurance Level* sesi, lalu mengklasifikasikan maksud pesan melalui `IntentSvc.classify` (`SLANG_MAP` normalisasi singkatan + aturan keyword). Jika confidence rendah (`< 0.75`) atau belum terklasifikasi (`OTHER_UNCLASSIFIED`) serta bukan permintaan petugas/aksi terlarang, sistem memanggil **Gemini F1 Semantic Triage** untuk memahami slang atau typo baru secara dinamis. Hasil disimpan ke `intent_classification` dan slot dicek lewat `_need_tool`.
 2. **`route_after_triage`:** Mengarahkan eksekusi ke salah satu cabang: `handoff_node` (permintaan bicara dengan manusia, `CMP_FRAUD_SUSPICION`, `CMP_STAFF_CONDUCT`, atau aksi refund/reversal yang harus ditangani petugas), `clarify_node`, `greeting_node`, `tool_node`, atau `rag_node`.
 3. **`clarify_node`:** Mengajukan pertanyaan klarifikasi spesifik dan membatasi klarifikasi maksimal **2 kali** (`clar_count >= 2`) sebelum memaksa alih tangan ke `handoff_node` (`TRD §8.2`).
-4. **`tool_node`:** Mengevaluasi kebijakan lewat `tool_gateway.evaluate()`. Jika kurang level keamanan (`STEP_UP_REQUIRED`), percakapan berpindah ke `AWAITING_AUTH`. Jika lolos (`ALLOW`), mengecek cache idempotensi, menjalankan simulator (`corebank.py` / `Store`), dan memvalidasi angka output lewat `guardrail.groundedness()`.
+4. **`tool_node`:** Mengevaluasi kebijakan lewat `tool_gateway.evaluate()`. Jika kurang level keamanan (`STEP_UP_REQUIRED`), percakapan berpindah ke `AWAITING_AUTH`. Jika lolos (`ALLOW`), mengecek cache idempotensi, menjalankan service **CoreBank persisten DB** (`corebank.py` → `*_db` / `Store`), dan memvalidasi angka output lewat `guardrail.groundedness()`.
 5. **`rag_node`:** Memanggil `KmSvc.search()` berdasarkan teks saat ini. Jika pertanyaan berupa rujukan singkat (*"maksudnya?"*, *"lebih lanjut"*) dan hasil nol, ia mengambil pertanyaan nasabah sebelumnya untuk pencarian. Jika tetap nol (`zero_result`), diarahkan ke `handoff_node` dengan alasan `KNOWLEDGE_GAP`.
 6. **`llm_node`:** Mengirim potongan teks terverifikasi ke provider F4 (Gemini/Stub) untuk menghasilkan jawaban berbahasa Indonesia alami yang wajib memiliki `claim_map` terikat ke `source_id`. Jika provider error/timeout, blok **`EXTRACTIVE_FALLBACK`** merapikan kutipan dokumen via `_reflow_document_text` (membersihkan header mentah seperti `.pdf` atau kode file) serta memblokir dokumen panduan internal agar tidak bocor ke nasabah.
 7. **`handoff_node`:** Menyusun `HandoffContextPackage` dan memasukkan sesi ke antrean petugas (`QueueSvc.enqueue`).
@@ -270,7 +271,7 @@ flowchart LR
     Validate --> Extract["Ekstraksi Teks (pypdf / XML DOCX / UTF-8)"]
     Extract --> Chunk["Chunking: 1000 char, Overlap 200 char, Maks 500 Chunk"]
     Chunk --> DB["Simpan knowledge_document (status ready) & knowledge_chunk"]
-    DB --> Search["KmSvc.search: Query Stopwords + Slang Normalization + Fuzzy Ratio >= 0.82"]
+    DB --> Search["KmSvc.search: Hybrid Lexical + Vector (embedding lokal/Gemini opsional)"]
     Search --> Filter["Filter Dokumen Internal (hr_policy, panduan_sapaan, cara_kerja_chatbot)"]
     Filter --> Top["Ambil Top 5 Sumber + Sitasi -> llm_node -> CustomerChat"]
 ```
@@ -326,9 +327,9 @@ flowchart TD
 
 1. **Dual-Custody Approvals (`app/modules/approvals.py` & `Approvals.jsx`):**
    * Permintaan persetujuan (`POST /v1/approvals`) menyimpan `arguments_snapshot` dan hash SHA-256 (`arguments_hash`) dengan masa kedaluwarsa **4 jam**.
-   * Aturan `RBAC-02` memblokir *self-approval* (`requested_by == approver_id` ditolak). Saat eksekusi (`check_hash_for_execution`), argumen di-hash ulang untuk memverifikasi integritas (`BR-ORC-07`) agar parameter tidak berubah setelah disetujui. *(Antarmuka & batas eksekusi terpadu akan diperkuat lebih lanjut di Unit 10).*
+   * Aturan `RBAC-02` memblokir *self-approval* (`requested_by == approver_id` ditolak). Saat eksekusi (`check_hash_for_execution`), argumen di-hash ulang untuk memverifikasi integritas (`BR-ORC-07`) agar parameter tidak berubah setelah disetujui. Eksekusi dipisah eksplisit dari `GRANTED` (`execution_status: NOT_EXECUTED` → `EXECUTED`/`FAILED`) dan diverifikasi oleh `tests/test_unit10_approvals.py` (Unit 10).
 2. **Quality Assurance (`app/modules/qa.py`, `qa_db.py`, & `QA.jsx`):**
-   * Mendukung sampling otomatis (`10% random + 100% high-risk` dengan seed deterministik), pencatatan skor rubrik + flag *auto-fail*, serta pencatatan temuan (`knowledge_gap`, `ai_defect`, `process_defect`). *(Workbench evaluasi penuh dijadwalkan di Unit 12).*
+   * Mendukung sampling otomatis (`10% random + 100% high-risk` dengan seed deterministik), pencatatan skor rubrik + flag *auto-fail*, serta pencatatan temuan (`knowledge_gap`, `ai_defect`, `process_defect`). Workbench evaluasi berbasis *provenance* bukti transkrip tersedia (`QA.jsx`, `tests/test_unit12_qa_workspace.py`).
 3. **Audit Trail (`app/core/audit.py` & `Audit.jsx`):**
    * Setiap kejadian kritis memancarkan event audit 22-field berantai SHA-256 (`previous_hash` -> `record_hash`) per `tenant_id` yang dapat ditelusuri utuh berdasarkan `correlation_id` via `GET /v1/audit/trail/{correlation_id}`.
 
@@ -342,12 +343,12 @@ Seluruh endpoint terdaftar pada satu instance FastAPI (`app/main.py` & `app/modu
 | :--- | :--- | :--- |
 | **Health & Probe** | `GET /`, `GET /healthz`, `GET /readyz` | Pemeriksaan status hidup API dan koneksi database PostgreSQL/SQLite. |
 | **Auth Lokal & Token** | `POST /v1/dev-auth/customer/login`, `/v1/dev-auth/staff/login`, `/v1/dev-auth/login`, `/v1/auth/refresh` | Login dev (loopback & development only) serta rotasi refresh token via Redis. |
-| **Channel & Chat Nasabah** | `POST /v1/channels/{channel}/inbound`, `POST /v1/chat/messages`, `GET /v1/customer/conversations`, `GET /v1/conversations/{conv_id}/read-model` | Penerimaan pesan, orkestrasi LangGraph, daftar riwayat milik nasabah, dan transkrip percakapan ber-cursor. |
+| **Channel & Chat Nasabah** | `POST /v1/channels/{channel}/inbound`, `GET /v1/channels/telegram/status`, `POST /v1/channels/telegram/webhook`, `POST /v1/chat/messages`, `GET /v1/customer/conversations`, `GET /v1/conversations/{conv_id}/read-model` | Penerimaan pesan (Web/Email/ContacForm/WhatsApp-sim/Telegram), orkestrasi LangGraph, daftar riwayat milik nasabah, dan transkrip percakapan ber-cursor. |
 | **Komplain Nasabah & Status Publik** | `POST /v1/customer/complaints`, `GET /v1/customer/complaints`, `GET /v1/status/{reference}` | Pengajuan pengaduan resmi nasabah, pelacakan SLA pribadi, dan lookup status publik tersanitasi. |
-| **Assurance AL0–AL3** | `POST /v1/auth/identify`, `/v1/auth/challenge`, `/v1/auth/verify`, `/v1/auth/consent` | Identifikasi, OTP challenge/verify untuk step-up ke AL2/AL3, dan pencatatan persetujuan. |
+| **Assurance AL0–AL3** | `POST /v1/auth/identify`, `/v1/auth/challenge`, `/v1/auth/verify`, `/v1/auth/consent`, `POST /v1/customer/chat/step-up/challenge`, `/v1/customer/chat/step-up/verify`, `POST /v1/customer/chat/consent`, `GET /v1/customer/chat/consents` | Identifikasi, OTP challenge/verify step-up ke AL2/AL3 (**durable DB**, hash SHA-256, anti-replay), dan pencatatan/pembacaan persetujuan durable. |
 | **Knowledge Base** | `POST /v1/knowledge/articles`, `GET /v1/knowledge/search`, `POST/GET/PUT/PATCH/DELETE /v1/knowledge/documents*`, `.../retry`, `.../replace` | Manajemen artikel berversi, upload & ekstraksi dokumen, pembaruan isi/re-chunking, serta pencarian RAG. |
 | **Tools Gateway** | `GET /v1/tools/registry`, `POST /v1/tools/invoke`, `POST /internal/sim-profile` | Daftar tool terdaftar, eksekusi terkontrol kebijakan, dan pengaturan profil simulator chaos test. |
-| **Tickets, Cases & Evidence** | `GET/POST /v1/tickets`, `GET/PATCH /v1/tickets/{tid}`, `PATCH /v1/tickets/{tid}/assign`, `GET/POST/PATCH /v1/cases*`, `POST /v1/cases/{id}/close`, `.../reopen`, `.../evidence-requests`, `.../adjudicate`, `POST /v1/evidence/upload-link` | Siklus hidup lengkap tiket, kasus, alih antrean spesialis, checklist penutupan, permintaan bukti, dan adjudikasi sengketa. |
+| **Tickets, Cases & Evidence** | `GET/POST /v1/tickets`, `GET/PATCH /v1/tickets/{tid}`, `PATCH /v1/tickets/{tid}/assign`, `GET/POST/PATCH /v1/cases*`, `POST /v1/cases/{id}/close`, `.../reopen`, `.../evidence-requests`, `.../adjudicate`, `POST /v1/evidence/upload`, `GET /v1/evidence`, `GET /v1/evidence/{id}/download`, `PATCH /v1/evidence/{id}/adjudicate` | Siklus hidup lengkap tiket, kasus, alih antrean spesialis, checklist penutupan, unggah/unduh bukti nyata (SHA-256), dan adjudikasi bukti & sengketa. |
 | **Queue, Handoff & Workbench** | `POST /v1/workspace/queue/enqueue`, `GET /v1/workspace/queue`, `POST /v1/workspace/handoffs/{hid}/accept`, `.../transfer`, `GET /v1/workspace/conversations/{id}`, `POST .../messages`, `.../resolve` | Manajemen antrean agen CS, read model lengkap dengan 18-field *handoff package*, balasan agen, dan resolusi percakapan. |
 | **SLA & Eskalasi** | `POST /v1/sla/calculate`, `GET /v1/workspace/sla/records`, `GET /v1/workspace/escalations`, `POST /v1/workspace/escalations/{eid}/acknowledge` | Perhitungan SLA jam kerja Jakarta, pemantauan risiko SLA, dan pengakuan eskalasi supervisor/officer. |
 | **Approvals, QA, Analytics & Audit** | `GET/POST /v1/approvals*`, `POST /v1/approvals/{aid}/decide`, `POST /v1/qa/sample`, `.../reviews`, `.../findings`, `GET /v1/analytics/*`, `POST /v1/copilot/suggest`, `GET /v1/audit/trail/{correlation_id}` | Persetujuan *dual-custody*, sampling & review QA, metrik operasional & ekspor CSV, serta penelusuran jejak audit. |
@@ -359,7 +360,7 @@ Seluruh endpoint terdaftar pada satu instance FastAPI (`app/main.py` & `app/modu
 
 ### 6.1 Peta Kemajuan Roadmap (`context/specs/00-build-plan.md`)
 
-* **Telah Selesai (Unit 01 – 09):**
+* **Telah Selesai (Unit 01 – 18):**
   1. **Unit 01:** Audit repositori & requirements traceability.
   2. **Unit 02:** Authenticated Principal (JWT HS256), RBAC deny-by-default, & isolasi tenant/owner.
   3. **Unit 03:** Route shell berbasis role & pemisahan UI Customer vs Staff.
@@ -369,19 +370,20 @@ Seluruh endpoint terdaftar pada satu instance FastAPI (`app/main.py` & `app/modu
   7. **Unit 07:** UI pengajuan pengaduan, pelacakan SLA, & akun pelanggan.
   8. **Unit 08:** Agent Workspace Read Model (18-field *Handoff Context Package*) & Queue terperkaya.
   9. **Unit 09:** Operasional Supervisor & Complaint Officer (eskalasi, monitor risiko SLA, reassign tiket, adjudikasi kasus).
-* **Tersisa dalam Antrean (Unit 10 – 17):**
-  * **Unit 10:** Approval Workflow UI & batas eksekusi *dual-custody* yang tahan uji.
-  * **Unit 11:** Knowledge Lifecycle penuh (transisi status review/publish/expiry) & penyempurnaan Manager Workspace.
-  * **Unit 12:** QA Review Workspace & Evaluation Provenance.
-  * **Unit 13:** Management Metrics & Executive Reporting (definisi metrik & denominator persisten).
-  * **Unit 14:** Administration & Audit Workspace terpisah dari operasional harian.
-  * **Unit 15:** Durable Integrations, Object Storage (MinIO/S3), Notification Adapter, & Background Workers produksi.
-  * **Unit 16:** Startup, Alembic Migration Lifecycle, Dependency Pinning, & Observability Hardening.
-  * **Unit 17:** End-to-End Role, WCAG Accessibility, & Release Verification.
+  10. **Unit 10:** Approval Workflow UI & batas eksekusi *dual-custody* tahan uji (SHA-256, anti self-approval).
+  11. **Unit 11:** Knowledge Lifecycle penuh (review/publish/expiry) & Manager Workspace.
+  12. **Unit 12:** QA Review Workspace & Evaluation Provenance.
+  13. **Unit 13:** Management Metrics & Executive Reporting (metrik & denominator jujur, CSV).
+  14. **Unit 14:** Administration & Audit Workspace terpisah dari operasional harian.
+  15. **Unit 15:** Durable Integrations, Outbox/DLQ, Notification Adapter, & Background Workers.
+  16. **Unit 16:** Startup, Alembic Migration Lifecycle, Dependency Pinning, & Observability Hardening.
+  17. **Unit 17:** End-to-End Role, WCAG Accessibility, & Release Verification.
+  18. **Unit 18:** Email Channel & Canonical Conversation Envelope (SMTP/Mailpit, thread & OTP email).
+* **Revisi Capstone Fase 1–4 (lihat `docs/FEEDBACK_RESPONSE_VTEKI.md`):** hapus dokumen usang & untrack `.env.local`; OTP/consent durable DB + bukti multipart nyata; proxy Vercel + Blueprint Render; skenario demo E2E & bukti AI. Working tree menambahkan kanal Telegram, hybrid vector RAG, dan CoreBank persisten DB.
 
 ### 6.2 Batasan Sistem Saat Ini
 
-1. **Identity Provider Produksi:** Belum ada IdP eksternal atau manajemen pendaftaran akun nasabah/staf nyata; login saat ini menggunakan mekanisme opt-in khusus pengembangan lokal.
-2. **Ketahanan Audit & State Challenge:** Audit log (`audit.py`), challenge OTP & consent (`auth.py`), serta circuit breaker tool (`tool_gateway.py`) masih disimpan di memori proses Python dan tidak bertahan jika server di-restart.
-3. **Skema Multi-Tenant & Migrasi:** Sebagian tabel Kelompok B (seperti `approval`, `escalation`, `crm_outbox`, `qa_*`) belum memiliki kolom `tenant_id` langsung dan bergantung pada join ke tabel induk; startup `app/main.py` masih memanggil `Base.metadata.create_all()` alih-alih menjalankan migrasi Alembic sepenuhnya.
-4. **Vector RAG & Integrasi Eksternal:** Retrieval pengetahuan belum menggunakan vector embedding/pgvector; penyimpanan lampiran MinIO, email Mailpit, serta integrasi core banking/CRM masih berupa simulator atau stub.
+1. **Identity Provider Produksi:** Belum ada IdP eksternal atau manajemen pendaftaran akun nasabah/staf nyata; login memakai mekanisme opt-in pengembangan/demo (fixed-account atau allowlist per peran). Ini bukan autentikasi produksi.
+2. **Ketahanan Audit:** Audit log (`audit.py`) dan circuit breaker tool (`tool_gateway.py`) masih disimpan di memori proses Python dan tidak bertahan jika server di-restart. OTP & consent **sudah** durable di DB (`otp_challenges`, `customer_consent`).
+3. **Skema Multi-Tenant & Migrasi:** Sebagian tabel Kelompok B (seperti `approval`, `escalation`, `crm_outbox`, `qa_*`) belum memiliki kolom `tenant_id` langsung dan bergantung pada join ke tabel induk; startup lokal masih memanggil `Base.metadata.create_all()` sedangkan deploy cloud menjalankan `alembic upgrade head`.
+4. **Vector RAG & Integrasi Eksternal:** Retrieval kini **hybrid lexical + vector** (embedding lokal deterministik, Gemini opsional) dan belum memakai ANN/pgvector produksi. CoreBank kini persisten DB namun tetap **data sintetis**; CRM Outbox dan MinIO masih simulator/stub. Kanal Email memakai SMTP (Mailpit lokal), Telegram adapter tersedia namun masih di working tree.

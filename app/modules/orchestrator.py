@@ -851,6 +851,21 @@ def _compose_action_answer(cls, tool_results, conv_id, db=None, corr=None, tenan
 
             acc_res["formatted_bal"] = f"{bal:,}"; return f"Saldo rekening {ref} adalah Rp {bal:,} per {acc_res.get('as_of', 'hari ini')}."
 
+    if cls["intent_code"] == "INFO_TRANSACTION_HISTORY":
+        trx_res = next((r for r in tool_results if "txns" in r or "count" in r), None)
+        if trx_res:
+            txns = trx_res.get("txns") or []
+            if txns:
+                lines = [
+                    f"- {t.get('reference')}: Rp {int(t.get('amount_minor', 0)):,} ({t.get('status', 'SETTLED')})"
+                    for t in txns[:5]
+                ]
+                return (
+                    f"Berikut {len(txns)} riwayat transaksi terakhir Anda per {trx_res.get('as_of', 'hari ini')}:\n"
+                    + "\n".join(lines)
+                )
+            return f"Belum ada catatan transaksi terbaru per {trx_res.get('as_of', 'hari ini')}."
+
 
 
     if cls["intent_code"] == "CMP_TRANSACTION_DISPUTE":
@@ -918,58 +933,71 @@ def _compose_action_answer(cls, tool_results, conv_id, db=None, corr=None, tenan
 
 
 def _exec_tool(db: Session, tool: str, args: dict, conv_id: str, corr: str) -> dict:
-    """Eksekusi simulator deterministik (TRD §4.9). Timeout non-idempoten -> jujur, tanpa retry."""
+    """Eksekusi layanan perbankan persisten (DB-backed corebank) & kasus (TRD §4.9)."""
+    from . import corebank as CorebankSvc
+    from .models_a import ConversationRow
     from datetime import datetime, timezone, timedelta
+
     now_utc = datetime.now(timezone.utc)
     wib = now_utc + timedelta(hours=7)
     months_id = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"]
     now = f"{wib.day} {months_id[wib.month - 1]} {wib.year}, {wib.strftime('%H:%M')} WIB"
-    now_iso = now_utc.isoformat()
+
+    tenant_id = "TNT-TEST"
+    customer_id = "CUST-DEV-001"
+    if db is not None and conv_id:
+        c_row = db.query(ConversationRow).filter_by(conversation_id=conv_id).first()
+        if c_row:
+            tenant_id = c_row.tenant_id or tenant_id
+            customer_id = c_row.customer_id or c_row.claimed_customer_id or customer_id
 
     if tool == "account_lookup":
-
-        account_ref = args.get("ref", "****4821")
-
-        return {"balance_minor": 12500000, "account_ref": account_ref, "as_of": now}
+        account_ref = str(args.get("ref", "****4821"))
+        if db is not None:
+            return CorebankSvc.account_lookup_db(db, tenant_id, customer_id, account_ref, corr)
+        return CorebankSvc.account_lookup(account_ref, corr)
 
     if tool == "transaction_lookup":
-
-        ref = str(args.get("reference") or args.get("ref", "TRX-1")).upper()
-
-        is_dispute = args.get("dispute", False)
-
-        if is_dispute:
-
-            return {
-
-                "reference": ref,
-
-                "status": "FAILED",
-
-                "payment_gateway": "SUCCESS_DEBITED",
-
-                "destination": "NOT_CREDITED",
-
-                "amount_minor": 25000000,
-
-                "as_of": now
-
-            }
-
-        return {"count": 5, "reference": ref, "as_of": now}
+        ref = args.get("reference") or args.get("ref")
+        is_dispute = bool(args.get("dispute", False))
+        if db is not None:
+            return CorebankSvc.transaction_lookup_db(db, tenant_id, customer_id, str(ref) if ref else None, is_dispute, corr)
+        return CorebankSvc.transaction_lookup(str(ref or "TRX-1"), corr)
 
     if tool == "card_status_update":
-
         last4 = str(args.get("last4", "4821"))
+        action = str(args.get("action", "TEMP_BLOCK"))
+        if db is not None:
+            return CorebankSvc.card_block_db(db, tenant_id, customer_id, last4, action, corr)
+        return CorebankSvc.card_block(last4, action, corr)
 
-        return {"card_last4": last4, "status": "TEMP_BLOCKED", "as_of": now}
+    if tool == "card_limit_update":
+        last4 = str(args.get("last4", "4821"))
+        daily_limit = int(args.get("daily_limit", 10000000))
+        if db is not None:
+            return CorebankSvc.card_limit_update_db(db, tenant_id, customer_id, last4, daily_limit, corr)
+        return CorebankSvc.card_limit_update(last4, daily_limit, corr)
 
     if tool in ("notification_send",):
-
         return {"sent": True, "as_of": now}
 
     if tool in ("case_lookup",):
-
+        if db is not None and customer_id:
+            from .models import TicketRow
+            rows = (
+                db.query(TicketRow)
+                .filter_by(tenant_id=tenant_id, customer_id=customer_id)
+                .order_by(TicketRow.created_at.desc())
+                .limit(5)
+                .all()
+            )
+            return {
+                "cases": [
+                    {"ticket_id": r.ticket_id, "reference": r.customer_reference, "status": r.status, "title": r.title}
+                    for r in rows
+                ],
+                "as_of": now,
+            }
         return {"cases": [], "as_of": now}
 
     return {"ok": True, "as_of": now}

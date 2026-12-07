@@ -453,3 +453,20 @@ This update supersedes the earlier “Unit 04 specification prepared; implementa
   4. Reduced-motion support for the overlay/dialog animation.
 - **Preserved:** all existing OTP challenge/verify, resend, consent grant/deny, simulator-code, attempt-count, and error handling logic; no backend change.
 - **Verification:** `node node_modules/vite/bin/vite.js build` passed (55 modules); `tests/test_agent_graph.py` + `tests/test_customer_complaints.py` — 6 passed; frontend workspace tests — 5 passed; `dist/index.html` restored to `HEAD`.
+
+## Always-on Render backend profile (2026-12-07)
+
+- Requirement: host the backend independently of the developer's computer so local shutdown does not take the Vercel application's API offline.
+- Prepared: changed `render.yaml` from free resources to paid always-on Render plans for the API, PostgreSQL, and Redis-compatible Key Value; added persistent API upload storage; pointed CORS at the current Vercel domain; and wired the API to the hosted database and Key Value service.
+- Migration startup: added the missing `alembic/env.py` required by the existing Dockerfile's `alembic upgrade head` command. The hosted demo blueprint runs migrations before Uvicorn and disables runtime `create_all`.
+- Documentation: replaced the stale free-tier instructions in `docs/DEPLOY_ONLINE.md` with the hosted topology, recurring-cost, data migration, and Vercel connection steps.
+- Verification: Render Blueprint YAML parsed successfully; Alembic upgraded a disposable SQLite database to `head`; `python -m pytest tests/test_agent_graph.py tests/test_customer_complaints.py -v` passed (9 tests) using an isolated SQLite test DB.
+- Not provisioned: no Render CLI or Render account token is available in this environment. The paid Blueprint has not been created, local PostgreSQL/knowledge uploads have not been migrated, and Vercel `API_ORIGIN` still points to the currently running temporary Cloudflare tunnel. Do not treat the backend as detached from the local computer until those deployment and migration steps complete.
+
+## Telegram Bot API delivery diagnostics (2026-12-07)
+
+- **Observed:** Telegram webhook updates reached the local API and orchestration persisted non-empty replies. Direct Bot API `getMe`, `getChat`, and one explicitly authorized diagnostic `sendMessage` succeeded; automatic reply attempts had only logged `URLError`, hiding the underlying cause.
+- **Changed:** `app/modules/telegram_channel.py` now logs Telegram HTTP status, error code, and response description for rejected sends; network failures log only the reason type and errno. Request URLs, tokens, and response payloads are not logged.
+- **Verification:** Python compilation passed; a synthetic HTTP-error check confirmed the description is logged and a token canary is redacted; required agent-graph and complaint regressions passed (9 tests). One pytest cache permission warning remains environmental.
+- **Diagnosis:** the prior API process could not open outbound connections to Telegram (`ConnectionRefusedError`, Windows errno 10061) in its restricted launch context. Restarted Uvicorn with network access; local channel status and an outbound Telegram `getMe` check both returned HTTP 200.
+- **Pending:** confirm a fresh automatic bot reply after this restart; the active Cloudflare tunnel URL and Telegram webhook remain configured.

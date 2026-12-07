@@ -198,3 +198,42 @@ class PolicyDecisionRow(Base):
     assurance_level: Mapped[str] = mapped_column(String(10), default="AL0")
     policy_version: Mapped[str] = mapped_column(String(20), default="1.0.0")
     evaluated_at: Mapped[datetime.datetime] = mapped_column(DateTime(timezone=True), default=_ts)
+
+
+class BankAccountRow(Base):
+    """Persisted customer bank account record for tool_gateway / corebank lookups."""
+    __tablename__ = "bank_account"
+    account_id: Mapped[str] = mapped_column(String(30), primary_key=True)
+    tenant_id: Mapped[str] = mapped_column(String(30), default="TNT-TEST", index=True)
+    customer_id: Mapped[str] = mapped_column(String(60), index=True)
+    account_ref: Mapped[str] = mapped_column(String(30), default="****4821")
+    balance_minor: Mapped[int] = mapped_column(Integer, default=12500000)
+    currency: Mapped[str] = mapped_column(String(10), default="IDR")
+    updated_at: Mapped[datetime.datetime] = mapped_column(DateTime(timezone=True), default=_ts, onupdate=_ts)
+
+
+class BankCardRow(Base):
+    """Persisted customer card status and daily limit record."""
+    __tablename__ = "bank_card"
+    card_id: Mapped[str] = mapped_column(String(30), primary_key=True)
+    tenant_id: Mapped[str] = mapped_column(String(30), default="TNT-TEST", index=True)
+    customer_id: Mapped[str] = mapped_column(String(60), index=True)
+    last4: Mapped[str] = mapped_column(String(4), default="4821", index=True)
+    status: Mapped[str] = mapped_column(String(20), default="ACTIVE")
+    daily_limit: Mapped[int] = mapped_column(Integer, default=10000000)
+    updated_at: Mapped[datetime.datetime] = mapped_column(DateTime(timezone=True), default=_ts, onupdate=_ts)
+
+
+class BankTransactionRow(Base):
+    """Persisted customer transaction history & dispute lookup record."""
+    __tablename__ = "bank_transaction"
+    txn_id: Mapped[str] = mapped_column(String(30), primary_key=True)
+    tenant_id: Mapped[str] = mapped_column(String(30), default="TNT-TEST", index=True)
+    customer_id: Mapped[str] = mapped_column(String(60), index=True)
+    reference: Mapped[str] = mapped_column(String(40), index=True)
+    amount_minor: Mapped[int] = mapped_column(Integer, default=0)
+    status: Mapped[str] = mapped_column(String(30), default="SETTLED")
+    payment_gateway: Mapped[str] = mapped_column(String(40), default="SUCCESS_DEBITED")
+    destination: Mapped[str] = mapped_column(String(40), default="CREDITED")
+    description: Mapped[str] = mapped_column(Text, default="")
+    occurred_at: Mapped[datetime.datetime] = mapped_column(DateTime(timezone=True), default=_ts)

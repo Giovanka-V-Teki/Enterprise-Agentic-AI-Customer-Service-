@@ -1,5 +1,0 @@
-runtime_started environment=development database=postgresql+psycopg:8e840ec2496a knowledge_upload_dir=G:\CapstoneProject_file\CapstoneProjec_v3_github\Enterprise-Agentic-AI-Customer-Service-\data\uploads llm_provider=gemini llm_model=gemini-3-flash-preview llm_timeout_ms=18000 llm_endpoint=https://generativelanguage.googleapis.com llm_sdk=2.31.0 llm_key_configured=True
-INFO:     Started server process [21896]
-INFO:     Waiting for application startup.
-INFO:     Application startup complete.
-INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
