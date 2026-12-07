@@ -13,8 +13,8 @@ def validate_dev_customer_auth_config(environment: str | None = None, enabled: s
     env = (environment if environment is not None else os.getenv("ENVIRONMENT", "")).lower()
     flag = (enabled if enabled is not None else os.getenv("DEV_CUSTOMER_AUTH_ENABLED", "")).lower()
     staff_flag = (staff_enabled if staff_enabled is not None else os.getenv("DEV_STAFF_AUTH_ENABLED", "")).lower()
-    if (flag == "true" or staff_flag == "true") and env != "development":
-        raise RuntimeError("Development authentication flags are allowed only when ENVIRONMENT=development")
+    if (flag == "true" or staff_flag == "true") and env not in ("development", "demo"):
+        raise RuntimeError("Development/demo authentication flags are allowed only when ENVIRONMENT=development or ENVIRONMENT=demo")
 
 
 def issue_dev_access_token(actor_id: str, tenant_id: str, role: str) -> tuple[str, int]:
@@ -32,10 +32,13 @@ def issue_dev_access_token(actor_id: str, tenant_id: str, role: str) -> tuple[st
 def dev_auth_client_allowed(client_host: str | None) -> bool:
     """Allow loopback plus exact, explicitly configured local proxy addresses.
 
-    Docker Desktop forwards host-loopback requests into the API container from
-    its bridge gateway. Trust only that exact server-configured address; never
-    use caller-supplied forwarding headers or broad private-network ranges.
+    When ENVIRONMENT=demo and DEMO_ALLOW_PUBLIC_LOGIN=true, allow proxied cloud
+    demo clients (such as Vercel serverless proxy) while still enforcing server-side
+    password checks, 15-minute HS256 JWT issuance, and full backend RBAC.
     """
+    env = os.getenv("ENVIRONMENT", "").strip().lower()
+    if env == "demo" and os.getenv("DEMO_ALLOW_PUBLIC_LOGIN", "").strip().lower() == "true":
+        return True
     if not client_host:
         return False
     try:

@@ -67,7 +67,7 @@ def register(app):
         enabled = os.getenv("DEV_CUSTOMER_AUTH_ENABLED", "").lower() == "true"
         env = os.getenv("ENVIRONMENT", "")
         validate_dev_customer_auth_config(env, "true" if enabled else "false")
-        return enabled and env.lower() == "development"
+        return enabled and env.lower() in ("development", "demo")
 
     @app.post("/v1/dev-auth/customer/login")
     async def dev_customer_login(body: dict, request: Request):
@@ -115,7 +115,7 @@ def register(app):
         enabled = os.getenv("DEV_STAFF_AUTH_ENABLED", "").lower() == "true"
         env = os.getenv("ENVIRONMENT", "")
         validate_dev_customer_auth_config(env, staff_enabled="true" if enabled else "false")
-        if not enabled or env.lower() != "development" or not dev_auth_client_allowed(request.client.host if request.client else None):
+        if not enabled or env.lower() not in ("development", "demo") or not dev_auth_client_allowed(request.client.host if request.client else None):
             raise AppError("E_UNAVAILABLE", "local staff sign-in is not enabled", customer_message_id="AUTH.DEV_UNAVAILABLE")
         try:
             credentials = DevLoginIn.model_validate(body) if hasattr(DevLoginIn, "model_validate") else DevLoginIn.parse_obj(body)
@@ -238,7 +238,7 @@ def register(app):
     def _otp_simulation_enabled() -> bool:
         if os.getenv("TEST_MODE", "false").lower() in ("1", "true", "yes"):
             return True
-        if os.getenv("ENVIRONMENT", "").lower() != "development":
+        if os.getenv("ENVIRONMENT", "").lower() not in ("development", "demo"):
             return False
         return os.getenv("OTP_SIMULATOR_ENABLED", "true").lower() in ("1", "true", "yes")
 
