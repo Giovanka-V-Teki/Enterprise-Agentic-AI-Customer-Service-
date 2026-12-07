@@ -1,9 +1,3 @@
-export const config = {
-  api: {
-    bodyParser: false,
-  },
-}
-
 const passthroughHeaders = [
   'content-type',
   'authorization',
@@ -17,6 +11,7 @@ const passthroughHeaders = [
 async function readRawBody(req) {
   if (Buffer.isBuffer(req.body)) return req.body
   if (typeof req.body === 'string') return Buffer.from(req.body)
+  if (req.body && typeof req.body === 'object') return Buffer.from(JSON.stringify(req.body))
   const chunks = []
   for await (const chunk of req) {
     chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk))

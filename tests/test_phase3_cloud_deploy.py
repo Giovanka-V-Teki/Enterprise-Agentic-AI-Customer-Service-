@@ -67,7 +67,9 @@ def test_dev_auth_client_allowed_demo_vs_development(monkeypatch):
 
 def test_vercel_proxy_preserves_bearer_jwt_and_supports_multipart():
     proxy_src = pathlib.Path("web-workspace/api/proxy.js").read_text(encoding="utf-8")
-    assert "bodyParser: false" in proxy_src
+    assert "readRawBody" in proxy_src
+    assert "for await (const chunk of req)" in proxy_src
+    assert "bodyParser" not in proxy_src
     assert "'x-guest-session'" in proxy_src
     assert "'idempotency-key'" in proxy_src
     assert "if (apiBasicAuth && !headers.has('authorization'))" in proxy_src

@@ -1,5 +1,9 @@
 # Repository Audit
 
+> **Status Addendum (2026-12-07 — Supersedes Historical Oct 2026 Baseline):**  
+> Bagian di bawah merupakan *snapshot* audit awal sebelum implementasi penuh. Seluruh 18 Unit implementasi serta **Revisi Capstone Fase 1–4** telah diselesaikan dan diverifikasi, meliputi: OTP durable di DB (`otp_challenges`), consent durable di DB (`customer_consent`), upload/download/adjudikasi file bukti nyata (`evidence_files` + SHA-256), kanal Email SMTP kanonik, QA Provenance, Management Analytics + CSV, Admin Secret-Safe + Audit Hash-Chain, Durable Workers/Outbox/DLQ, perbaikan proxy Vercel (`web-workspace/api/proxy.js`), Blueprint deploy Render (`render.yaml`), serta skenario demo E2E & bukti AI terverifikasi (`docs/DEMO_SCENARIO.md`).  
+> Lihat tabel status 15 domain FRD terkini di [README.md](../README.md) dan arsitektur aktual di [docs/system-architecture.md](../docs/system-architecture.md).
+
 Audit date: 2026-10-13  
 Scope: repository inspection before application changes. No application source was modified for this audit.  
 Evidence labels: **Confirmed** means directly visible in checked-in files; **Unverified** means implementation behavior still needs runtime or broader requirement review.
