@@ -1,0 +1,79 @@
+- generic [ref=e3]:
+  - link "Lewati ke konten" [ref=e4] [cursor=pointer]:
+    - /url: "#main-content"
+  - complementary "Navigasi portal pelanggan" [ref=e5]:
+    - link "V-TEKI IT & Business Consulting Enterprise Agentic AI FROM INQUIRY TO RESOLUTION" [ref=e6] [cursor=pointer]:
+      - /url: /
+      - img "V-TEKI IT & Business Consulting"
+      - generic [ref=e8]:
+        - strong [ref=e9]: Enterprise Agentic AI
+        - generic [ref=e10]: FROM INQUIRY TO RESOLUTION
+    - generic [ref=e11]: PORTAL PELANGGAN
+    - navigation "Navigasi pelanggan" [ref=e12]:
+      - link "Live Chat & AI Assistant" [ref=e13] [cursor=pointer]:
+        - /url: /customer/chat
+        - generic [aria-hidden] [ref=e14]: "01"
+        - generic [aria-hidden] [ref=e16]: ›
+      - link "Pengaduan & Tiket (Submit)" [ref=e17] [cursor=pointer]:
+        - /url: /customer/requests/new
+        - generic [aria-hidden] [ref=e18]: "02"
+        - generic [aria-hidden] [ref=e20]: ›
+      - link "Track Status & SLA" [ref=e21] [cursor=pointer]:
+        - /url: /customer/requests
+        - generic [aria-hidden] [ref=e22]: "03"
+        - generic [aria-hidden] [ref=e24]: ›
+      - link "Riwayat Chat (History)" [ref=e25] [cursor=pointer]:
+        - /url: /customer/conversations
+        - generic [aria-hidden] [ref=e26]: "04"
+        - generic [aria-hidden] [ref=e28]: ›
+      - link "Profil Akun" [ref=e29] [cursor=pointer]:
+        - /url: /customer/account
+        - generic [aria-hidden] [ref=e30]: "05"
+        - generic [aria-hidden] [ref=e32]: ›
+      - link "Masuk akun" [ref=e33] [cursor=pointer]:
+        - /url: /customer/login
+        - generic [aria-hidden] [ref=e34]: ↳
+        - generic [aria-hidden] [ref=e36]: ›
+    - generic [aria-hidden] [ref=e37]:
+      - generic [ref=e38]: SERVICE JOURNEY
+      - generic [ref=e39]:
+        - text: Chat → Detect → Retrieve →
+        - strong [ref=e40]: Decide
+        - text: → Act → Resolve
+    - generic [ref=e41]:
+      - generic [aria-hidden] [ref=e42]: C
+      - generic [ref=e43]:
+        - strong [ref=e44]: Layanan terbuka
+        - generic [ref=e45]: Akses mengikuti autentikasi
+  - generic [ref=e46]:
+    - banner [ref=e47]:
+      - generic [ref=e48]:
+        - button "Perkecil navigasi" [expanded] [ref=e49] [cursor=pointer]:
+          - generic [aria-hidden] [ref=e50]: «
+        - generic [ref=e51]: Nusantara Prima Bank · Pusat Bantuan
+      - generic [ref=e53]:
+        - generic [ref=e54]: PUBLIC PORTAL
+        - generic [ref=e56]: PORTAL NASABAH
+    - main [ref=e57]:
+      - generic [ref=e58]:
+        - generic [ref=e59]:
+          - img "V-TEKI IT & Business Consulting"
+        - paragraph [ref=e60]: PORTAL LAYANAN
+        - heading "Masuk ke Akun Anda" [level=2] [ref=e62]
+        - paragraph [ref=e63]: Silakan masuk menggunakan nama pengguna dan kata sandi yang telah terdaftar.
+        - generic [ref=e64]:
+          - generic [ref=e65]:
+            - button "Autofill Nasabah (customer_dev)" [ref=e66] [cursor=pointer]
+            - button "Autofill Supervisor" [ref=e67] [cursor=pointer]
+            - button "Autofill Complaint Officer" [ref=e68] [cursor=pointer]
+          - generic [ref=e69]:
+            - text: Nama pengguna
+            - textbox "Nama pengguna" [ref=e70]
+          - generic [ref=e71]:
+            - text: Kata sandi
+            - textbox "Kata sandi" [ref=e72]
+          - button "Masuk" [ref=e73] [cursor=pointer]
+    - contentinfo [ref=e74]:
+      - generic [ref=e75]: V-TEKI Enterprise Agentic AI
+      - generic [ref=e76]: ·
+      - generic [ref=e77]: Nusantara Prima Bank (NPB) Service Desk

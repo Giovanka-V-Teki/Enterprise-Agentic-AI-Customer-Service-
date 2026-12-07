@@ -10,6 +10,7 @@ _PREFIXES = {
     "approval": "APR-", "sla": "SLA-", "escalation": "ESC-",
     "qa_review": "QAR-", "audit": "AUD-", "correlation": "COR-",
     "turn": "TRN-", "knowledge_document": "KDO-", "knowledge_chunk": "KCH-",
+    "acct": "ACT-", "card": "CRD-", "txn": "TXN-",
 }
 
 _ULID_RE = re.compile(r"^[0-9A-HJKMNP-TV-Z]{26}$")

@@ -176,7 +176,7 @@ def register(app):
             if ctx["role"] == "customer":
                 raise AppError("E_PROHIBITED", "customers must use the authenticated chat endpoint", customer_message_id="CONV.CHANNEL_ADAPTER_ONLY")
             ch = channel.upper()
-            if ch not in ("WEB_CHAT", "EMAIL", "CONTACT_FORM", "WHATSAPP_SIM"):
+            if ch not in ("WEB_CHAT", "EMAIL", "CONTACT_FORM", "WHATSAPP_SIM", "TELEGRAM"):
                 raise AppError("E_VALIDATION", "unknown channel", customer_message_id="CONV.CHANNEL_INVALID")
             # validasi lampiran: tolak exe/oversize (FR-CONV-004 AC1)
             for att in body.get("attachments", []):
@@ -193,6 +193,47 @@ def register(app):
                                   ctx, request.state.correlation_id,
                                   tenant=ctx["tenant_id"],
                                   claimed_customer_id=(ctx["actor_id"] if ctx["role"] == "customer" else body.get("claimed_customer_id")))
+        finally:
+            db.close()
+
+    @app.get("/v1/channels/telegram/status")
+    async def telegram_status():
+        from . import telegram_channel as TgSvc
+        return {"channel": "TELEGRAM", "bot_configured": TgSvc.is_configured()}
+
+    @app.post("/v1/channels/telegram/webhook")
+    async def telegram_webhook(body: dict, request: Request):
+        from . import telegram_channel as TgSvc
+        secret = request.headers.get("X-Telegram-Bot-Api-Secret-Token")
+        if not TgSvc.verify_webhook_secret(secret):
+            raise AppError("E_UNAUTHORISED", "invalid telegram webhook secret", customer_message_id="AUTH.INVALID_TOKEN")
+        parsed = TgSvc.parse_update(body or {})
+        if parsed is None:
+            return {"ok": True, "ignored": True}
+        tenant_id = os.getenv("PUBLIC_CHAT_TENANT_ID", os.getenv("DEV_TENANT_ID", "TNT-TEST")).strip() or "TNT-TEST"
+        tg_ctx = {"actor_type": "SYSTEM", "actor_id": "telegram-webhook", "role": "system", "tenant_id": tenant_id}
+        db = SessionLocal()
+        try:
+            ingested = ConvSvc.ingest(
+                db, "TELEGRAM", parsed["from_handle"], parsed["text"],
+                parsed["provider_message_id"], None, tg_ctx, request.state.correlation_id,
+                tenant=tenant_id,
+            )
+            if ingested.get("replayed"):
+                return {"ok": True, "replayed": True, "conversation_id": ingested["conversation_id"]}
+            conv_id = ingested["conversation_id"]
+            turn = Orc.run_turn(
+                db, conv_id, parsed["text"], request.state.correlation_id,
+                channel="TELEGRAM", tenant_id=tenant_id, authenticated=False,
+            )
+            delivery = TgSvc.send_message(parsed["chat_id"], turn.get("reply", ""))
+            return {
+                "ok": True,
+                "channel": "TELEGRAM",
+                "conversation_id": conv_id,
+                "turn": turn,
+                "delivery": delivery,
+            }
         finally:
             db.close()
 

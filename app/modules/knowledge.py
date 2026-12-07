@@ -7,6 +7,7 @@ import datetime
 import hashlib
 import io
 import logging
+import math
 import os
 import re
 import zipfile
@@ -907,11 +908,99 @@ def _score_text(query: str, text: str) -> float:
     score = hits / max(1, len(words))
     return score
 
+
+_EMBED_CACHE: dict[str, list[float]] = {}
+_VECTOR_DIM = 256
+
+
+def _embed_text_local(text: str, dim: int = _VECTOR_DIM) -> list[float]:
+    """Deterministic L2-normalized character-3gram + word feature vector for offline/hybrid RAG."""
+    vec = [0.0] * dim
+    cleaned = re.sub(r"\s+", " ", (text or "").casefold()).strip()
+    if not cleaned:
+        return vec
+    words = _search_terms(cleaned)
+    for w in words:
+        h = int(hashlib.blake2b(w.encode("utf-8"), digest_size=4).hexdigest(), 16)
+        vec[h % dim] += 2.0
+    padded = f" {cleaned} "
+    for i in range(max(0, len(padded) - 2)):
+        gram = padded[i:i + 3]
+        h = int(hashlib.blake2b(gram.encode("utf-8"), digest_size=4).hexdigest(), 16)
+        vec[h % dim] += 1.0
+    norm = math.sqrt(sum(v * v for v in vec))
+    if norm > 0:
+        vec = [v / norm for v in vec]
+    return vec
+
+
+def _embed_text(text: str) -> list[float]:
+    """Return cached semantic vector (Gemini embedding when enabled, else local n-gram vector)."""
+    normalized = (text or "").strip()
+    if not normalized:
+        return [0.0] * _VECTOR_DIM
+    use_gemini = (
+        os.getenv("LLM_PROVIDER", "stub").strip().lower() == "gemini"
+        and os.getenv("KNOWLEDGE_VECTOR_EMBEDDING", "false").strip().lower() == "true"
+        and bool(os.getenv("LLM_API_KEY", "").strip())
+    )
+    mode = "gemini" if use_gemini else "local"
+    key = f"{mode}:{hashlib.sha256(normalized.encode('utf-8')).hexdigest()}"
+    cached = _EMBED_CACHE.get(key)
+    if cached is not None:
+        return cached
+    if use_gemini:
+        try:
+            from google import genai
+            client = genai.Client(api_key=os.getenv("LLM_API_KEY", "").strip())
+            model = os.getenv("KNOWLEDGE_EMBEDDING_MODEL", "text-embedding-004")
+            resp = client.models.embed_content(model=model, contents=normalized[:4000])
+            emb = getattr(resp, "embeddings", None)
+            if emb and getattr(emb[0], "values", None):
+                vec = [float(x) for x in emb[0].values]
+                _EMBED_CACHE[key] = vec
+                return vec
+        except Exception:
+            pass
+    vec = _embed_text_local(normalized)
+    if len(_EMBED_CACHE) > 2048:
+        _EMBED_CACHE.clear()
+    _EMBED_CACHE[key] = vec
+    return vec
+
+
+def _cosine_similarity(a: list[float], b: list[float]) -> float:
+    if not a or not b or len(a) != len(b):
+        return 0.0
+    dot = sum(x * y for x, y in zip(a, b))
+    na = math.sqrt(sum(x * x for x in a))
+    nb = math.sqrt(sum(y * y for y in b))
+    if na <= 0.0 or nb <= 0.0:
+        return 0.0
+    return max(0.0, min(1.0, dot / (na * nb)))
+
+
+def _hybrid_match_score(query_terms: list[str], q_vec: list[float], text: str, title: str = "") -> tuple[float, float]:
+    """Combine lexical term overlap with semantic vector cosine similarity."""
+    body = (text or "").casefold()
+    title_terms = set(_search_terms(title))
+    hits = sum(1 for w in query_terms if w in body or w in title_terms)
+    lexical = hits / max(1, len(query_terms)) if query_terms else 0.0
+    doc_vec = _embed_text(f"{title}\n{text}" if title else text)
+    vec_score = _cosine_similarity(q_vec, doc_vec)
+    lexical_ok = hits >= 1 and (lexical >= 0.20 or hits >= len(query_terms) * 0.3 or hits >= 2)
+    semantic_ok = vec_score >= 0.42
+    if not (lexical_ok or semantic_ok):
+        return 0.0, vec_score
+    hybrid = (0.65 * lexical + 0.35 * vec_score) if lexical_ok else vec_score
+    return min(1.0, hybrid), vec_score
+
 def search_chunks(db: Session, query: str, tenant_id: str, limit: int = 5,
                   language: str = "id", corr: str = "COR-?") -> list[dict]:
     """Cari potongan dokumen yang statusnya ready, bahasa id/en, skor keyword."""
     now = _now()
     words = _search_terms(query)
+    q_vec = _embed_text(query)
     scored = []
     rows = (db.query(KnowledgeChunkRow)
             .join(KnowledgeDocumentRow, KnowledgeChunkRow.document_id == KnowledgeDocumentRow.document_id)
@@ -931,21 +1020,20 @@ def search_chunks(db: Session, query: str, tenant_id: str, limit: int = 5,
             continue
         if re.search(r"(contoh respons|jangan mengarang|kegagalan pencarian knowledge saja|konteks saat alih tangan)", (c.content or "").casefold()):
             continue
-        title_terms = set(_search_terms(doc.title or ""))
-        hits = sum(1 for w in words if w in body or w in title_terms)
-        score = hits / max(1, len(words)) if words else 0.0
-        if hits >= 1 and (score >= 0.20 or hits >= len(words) * 0.3 or hits >= 2):
+        score, vec_score = _hybrid_match_score(words, q_vec, c.content or "", doc.title or "")
+        if score > 0.0:
             lang_boost = 0.1 if language == "id" else 0
-            scored.append((min(1.0, score + lang_boost), c, doc))
+            scored.append((min(1.0, score + lang_boost), c, doc, vec_score))
     scored.sort(key=lambda x: -x[0])
     top = scored[:limit]
     results = []
-    for s, c, doc in top:
+    for s, c, doc, vec_score in top:
         results.append({"document_id": c.document_id, "version_no": c.version_no,
                         "chunk_index": c.chunk_index, "title": doc.title if doc else "",
                         "original_filename": doc.original_filename if doc else "",
                         "passage_ref": f"chunk-{c.chunk_index}", "body": c.content,
-                        "score": round(s, 3), "source_type": "document"})
+                        "score": round(s, 3), "vector_score": round(vec_score, 3),
+                        "retrieval_mode": "hybrid_vector", "source_type": "document"})
     return results
 
 # ---- pencarian gabungan (artikel + dokumen) ----
@@ -959,6 +1047,7 @@ def search(db: Session, query: str, language: str = "id", for_agent: bool = Fals
         seed_baseline(db, tenant_id)
     now = _now()
     query_terms = _search_terms(query)
+    q_vec = _embed_text(query)
     allowed = ["PUBLIC", "CUSTOMER", "INTERNAL"] if for_agent else ["PUBLIC", "CUSTOMER"]
     scored = []
     # Artikel pengetahuan
@@ -971,13 +1060,10 @@ def search(db: Session, query: str, language: str = "id", for_agent: bool = Fals
         if v.status != "PUBLISHED": continue
         if _as_utc(v.effective_from) and _as_utc(v.effective_from) > now: continue
         if _as_utc(v.expires_at) and _as_utc(v.expires_at) < now: continue
-        body = (v.body or "").casefold()
-        title_terms = set(_search_terms(a.title or ""))
-        hits = sum(1 for w in query_terms if w in body or w in title_terms)
-        score = hits / max(1, len(query_terms)) if query_terms else 0.0
-        if hits >= 1 and (score >= 0.20 or hits >= len(query_terms) * 0.3 or hits >= 2):
+        score, vec_score = _hybrid_match_score(query_terms, q_vec, v.body or "", a.title or "")
+        if score > 0.0:
             lang_boost = 0.1 if a.language == language else 0
-            scored.append((score + lang_boost, a, v, "article"))
+            scored.append((score + lang_boost, a, v, "article", vec_score))
     # Potongan dokumen siap pakai
     for c in db.query(KnowledgeChunkRow).join(KnowledgeDocumentRow,
                                               KnowledgeChunkRow.document_id == KnowledgeDocumentRow.document_id).filter(
@@ -995,33 +1081,30 @@ def search(db: Session, query: str, language: str = "id", for_agent: bool = Fals
                 continue
             if re.search(r"(contoh respons|jangan mengarang|kegagalan pencarian knowledge saja|konteks saat alih tangan)", (c.content or "").casefold()):
                 continue
-        body = (c.content or "").casefold()
-        words = query_terms
-        title_terms = set(_search_terms(doc.title or ""))
-        hits = sum(1 for w in words if w in body or w in title_terms)
-        score = hits / max(1, len(words)) if words else 0.0
-        if hits >= 1 and (score >= 0.20 or hits >= len(words) * 0.3 or hits >= 2):
+        score, vec_score = _hybrid_match_score(query_terms, q_vec, c.content or "", doc.title or "")
+        if score > 0.0:
             lang_boost = 0.1 if language == "id" else 0
-            scored.append((score + lang_boost, c, doc, "document"))
+            scored.append((score + lang_boost, c, doc, "document", vec_score))
     scored.sort(key=lambda x: -x[0])
     top = scored[:5]
-    _logger.warning("knowledge_retrieval environment=%s database=%s tenant_id=%s query_terms=%d results=%d article_results=%d document_results=%d",
+    _logger.warning("knowledge_retrieval environment=%s database=%s tenant_id=%s mode=hybrid_vector query_terms=%d results=%d article_results=%d document_results=%d",
                  os.getenv("ENVIRONMENT", "unset"), safe_database_identity(), tenant_id,
                  len(query_terms), len(top),
-                 sum(1 for _, _, _, kind in top if kind == "article"),
-                 sum(1 for _, _, _, kind in top if kind == "document"))
+                 sum(1 for _, _, _, kind, _ in top if kind == "article"),
+                 sum(1 for _, _, _, kind, _ in top if kind == "document"))
     audit_svc.emit(tenant_id, corr, "SYSTEM", "rag-svc", "knowledge.retrieved",
-                   "retrieval", corr, "retrieval-svc", after={"hits": len(top)})
+                   "retrieval", corr, "retrieval-svc", after={"hits": len(top), "mode": "hybrid_vector"})
     if not top:
         audit_svc.emit(tenant_id, corr, "SYSTEM", "rag-svc", "knowledge.gap_detected",
                        "retrieval", corr, "retrieval-svc")
         return {"results": [], "zero_result": True}
     results = []
-    for s, item, ref, src in top:
+    for s, item, ref, src, vec_score in top:
         if src == "article":
             results.append({"article_id": item.article_id, "version_id": ref.version_id, "title": item.title,
                             "last_updated": (ref.effective_from.isoformat() if ref.effective_from else ""),
                             "passage_ref": "body", "body": ref.body, "score": round(s, 3),
+                            "vector_score": round(vec_score, 3), "retrieval_mode": "hybrid_vector",
                             "source_type": "article"})
         else:
             results.append({"document_id": item.document_id, "version_no": item.version_no,
@@ -1029,7 +1112,8 @@ def search(db: Session, query: str, language: str = "id", for_agent: bool = Fals
                             "original_filename": ref.original_filename,
                             "last_updated": (ref.created_at.isoformat() if ref.created_at else ""),
                             "passage_ref": f"chunk-{item.chunk_index}", "body": item.content,
-                            "score": round(s, 3), "source_type": "document"})
+                            "score": round(s, 3), "vector_score": round(vec_score, 3),
+                            "retrieval_mode": "hybrid_vector", "source_type": "document"})
     return {"results": results, "zero_result": False}
 
 def cite(results: list) -> list:
