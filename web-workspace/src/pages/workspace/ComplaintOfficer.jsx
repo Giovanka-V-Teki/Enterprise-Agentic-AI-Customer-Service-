@@ -9,6 +9,7 @@ export function ComplaintOfficer({ role }) {
   const [casesList, setCasesList] = useState([])
   const [escalations, setEscalations] = useState([])
   const [selectedCase, setSelectedCase] = useState(null)
+  const [caseEvidence, setCaseEvidence] = useState([])
   const [loading, setLoading] = useState(false)
   const [activeTab, setActiveTab] = useState('cases') // 'cases' | 'escalations' | 'adjudicate'
 
@@ -39,11 +40,58 @@ export function ComplaintOfficer({ role }) {
     loadData()
   }, [loadData])
 
+  const loadCaseEvidence = async (c) => {
+    if (!c) { setCaseEvidence([]); return }
+    try {
+      const qs = c.case_id ? `case_id=${encodeURIComponent(c.case_id)}` : ''
+      const res = await req(`/v1/evidence${qs ? `?${qs}` : ''}`, { role }).catch(() => ({ items: [] }))
+      let items = Array.isArray(res?.items) ? res.items : []
+      if (items.length === 0 && c.conversation_id) {
+        const res2 = await req(`/v1/evidence?conversation_id=${encodeURIComponent(c.conversation_id)}`, { role }).catch(() => ({ items: [] }))
+        items = Array.isArray(res2?.items) ? res2.items : []
+      }
+      setCaseEvidence(items)
+    } catch {
+      setCaseEvidence([])
+    }
+  }
+
   const handleSelectCase = (c) => {
     setSelectedCase(c)
     setActiveTab('adjudicate')
     setSuccess(null)
     setE(null)
+    loadCaseEvidence(c)
+  }
+
+  const handleDownloadEvidence = async (ev) => {
+    setE(null)
+    try {
+      const blob = await req(`/v1/evidence/${encodeURIComponent(ev.evidence_id)}/download`, { blob: true })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = ev.original_filename || `${ev.evidence_id}.bin`
+      document.body.appendChild(a)
+      a.click()
+      a.remove()
+      URL.revokeObjectURL(url)
+    } catch (err) {
+      setE(err)
+    }
+  }
+
+  const handleAdjudicateEvidence = async (ev, decision) => {
+    setE(null)
+    try {
+      await req(`/v1/evidence/${encodeURIComponent(ev.evidence_id)}/adjudicate`, {
+        method: 'PATCH',
+        body: { decision, note: `Verifikasi bukti oleh petugas (${decision})` },
+      })
+      await loadCaseEvidence(selectedCase)
+    } catch (err) {
+      setE(err)
+    }
   }
 
   const handleAdjudicate = async () => {
@@ -259,6 +307,37 @@ export function ComplaintOfficer({ role }) {
                 <p style={{ margin: '6px 0 0', padding: 10, background: '#f9fafb', borderRadius: 6, border: '1px solid #eaecf0', color: 'var(--text-primary)' }}>
                   {selectedCase.description || 'Tidak ada deskripsi rinci yang tercantum.'}
                 </p>
+              </div>
+              <div style={{ marginTop: 8, paddingTop: 10, borderTop: '1px solid var(--border)' }}>
+                <strong>Berkas Bukti Terlampir ({caseEvidence.length}):</strong>
+                {caseEvidence.length === 0 ? (
+                  <p style={{ margin: '6px 0 0', color: 'var(--text-secondary)', fontSize: '0.82rem' }}>
+                    Belum ada berkas bukti yang diunggah untuk kasus ini.
+                  </p>
+                ) : (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 8 }}>
+                    {caseEvidence.map((ev) => (
+                      <div key={ev.evidence_id} style={{ padding: 10, borderRadius: 6, border: '1px solid #eaecf0', background: '#f8fafc', display: 'flex', flexDirection: 'column', gap: 6 }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                          <span style={{ fontWeight: 600 }}>{ev.original_filename}</span>
+                          <StateBadge s={ev.adjudication_state || ev.state} />
+                        </div>
+                        <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', fontFamily: 'monospace' }}>
+                          {Math.max(1, Math.round((ev.file_size_bytes || 0) / 1024))} KB • SHA-256: {String(ev.sha256_hash || '').slice(0, 16)}…
+                        </div>
+                        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                          <button type="button" className="btn sm" onClick={() => handleDownloadEvidence(ev)}>Unduh Bukti</button>
+                          {ev.adjudication_state !== 'ACCEPTED' && (
+                            <button type="button" className="btn sm primary" onClick={() => handleAdjudicateEvidence(ev, 'ACCEPTED')}>Terima Bukti</button>
+                          )}
+                          {ev.adjudication_state !== 'REJECTED' && (
+                            <button type="button" className="btn sm" onClick={() => handleAdjudicateEvidence(ev, 'REJECTED')}>Tolak Bukti</button>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           </Card>

@@ -84,6 +84,23 @@ class ConsentRow(Base):
     granted_at: Mapped[datetime.datetime] = mapped_column(DateTime(timezone=True), default=_ts)
 
 
+class OtpChallengeRow(Base):
+    """Durable OTP challenge storage (only SHA-256 code hash is ever persisted)."""
+    __tablename__ = "otp_challenges"
+    challenge_id: Mapped[str] = mapped_column(String(40), primary_key=True)
+    tenant_id: Mapped[str] = mapped_column(String(30), default="TNT-TEST", index=True)
+    channel_session_id: Mapped[str] = mapped_column(String(40), index=True)
+    purpose: Mapped[str] = mapped_column(String(40), default="AL2")
+    code_hash: Mapped[str] = mapped_column(String(64))
+    delivery_channel: Mapped[str] = mapped_column(String(40), default="REGISTERED_EMAIL")
+    delivery_status: Mapped[str] = mapped_column(String(30), default="ISSUED")
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    status: Mapped[str] = mapped_column(String(20), default="PENDING", index=True)  # PENDING / VERIFIED / EXPIRED / LOCKED
+    expires_at: Mapped[datetime.datetime] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime.datetime] = mapped_column(DateTime(timezone=True), default=_ts)
+    used_at: Mapped[datetime.datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
 class IntentRow(Base):
     __tablename__ = "intent_classification"
     intent_id: Mapped[str] = mapped_column(String(30), primary_key=True)
